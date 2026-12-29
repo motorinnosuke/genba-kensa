@@ -609,6 +609,36 @@
     .tool-btn { height: 24px; font-size: 10px; }
     .tool-btn .icon { font-size: 13px; }
   }
+
+  /* ピンの移動 */
+  .pin { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .pin.dragging { z-index: 50; filter: drop-shadow(0 10px 8px rgba(0,0,0,0.6)); opacity: 0.9; }
+  .pin.dragging svg .pin-fill { stroke: #fff; stroke-width: 2; }
+  #pin-undo {
+    position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 60; display: none;
+    align-items: center; gap: 12px; padding: 6px 6px 6px 14px; border-radius: 20px; white-space: nowrap;
+    background: rgba(0,0,0,0.85); color: #fff; font-size: 13px;
+  }
+  #pin-undo.show { display: flex; }
+  #pin-undo button { height: 34px; padding: 0 14px; border-radius: 17px; border: none; background: var(--accent); color: #fff; font-size: 13px; }
+  .status-row.bottom { margin: 10px 0 18px; }
+  .status-row.bottom .status-chip { padding: 12px 4px; }
+
+  /* 横長カメラ：縦に持ったまま 4:3 の横向き写真を撮る。枠の中がそのまま写真になる */
+  #cam43 {
+    position: fixed; inset: 0; z-index: 500; display: none; flex-direction: column; background: #000; color: #fff;
+    padding: calc(8px + var(--safe-top)) 0 calc(14px + var(--safe-bottom));
+  }
+  #cam43.open { display: flex; }
+  #cam43 .c-top { display: flex; justify-content: space-between; padding: 0 10px; }
+  #cam43 .c-mid { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+  #cam43 .c-frame { width: min(100vw, calc((100vh - 190px) * 4 / 3)); aspect-ratio: 4 / 3; overflow: hidden; background: #222; border: 1px solid rgba(255,255,255,0.6); }
+  #cam43 video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #cam43 .c-msg { font-size: 13px; color: #ccc; text-align: center; padding: 0 16px; line-height: 1.5; }
+  #cam43 .c-bottom { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 14px; }
+  #cam43 button { height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.4); background: rgba(255,255,255,0.12); color: #fff; font-size: 13px; }
+  #cam43 #cam43-shot { width: 72px; height: 72px; padding: 0; border-radius: 50%; border: 5px solid #fff; background: var(--accent); }
+  #cam43 #cam43-shot:disabled { opacity: 0.3; }
 </style>
 </head>
 <body>
@@ -617,7 +647,7 @@
     <div id="tabs-scroll">
       <div id="folder-tabs"></div>
       <div id="floor-tabs"></div>
-      <span id="build-tag">build 1229b</span>
+      <span id="build-tag">build 1229c</span>
     </div>
     <div id="summary-bar">
       <div class="summary-item" title="ピンの数"><div class="summary-dot" style="background:var(--accent)"></div><span id="sum-total">0</span></div>
@@ -642,7 +672,8 @@
         <button class="upload-plan-btn" onclick="showFloorModal()">図面を追加する</button>
         <p style="font-size:12px">画像・PDF をここへドラッグしても追加できます</p>
       </div>
-      <div class="zoom-hint" id="zoom-hint">ピンチで拡大 / タップでピン追加</div>
+      <div class="zoom-hint" id="zoom-hint">ピンチで拡大 / ピンは長押しで移動</div>
+      <div id="pin-undo"><span></span><button type="button" onclick="undoPinMove()">元に戻す</button></div>
     </div>
     <div id="list-view"></div>
   </div>
@@ -651,14 +682,17 @@
     <button class="tool-btn" id="btn-pin-mode" onclick="setMode('pin')">
       <span class="icon">📍</span><span>ピン追加</span>
     </button>
+    <button class="tool-btn" id="btn-movepin-mode" onclick="setMode('movepin')">
+      <span class="icon">↔️</span><span>ピン移動</span>
+    </button>
     <button class="tool-btn active" id="btn-move-mode" onclick="setMode('move')">
-      <span class="icon">✋</span><span>移動</span>
+      <span class="icon">✋</span><span>図面移動</span>
     </button>
     <button class="tool-btn" id="btn-list-mode" onclick="setMode('list')">
       <span class="icon">📋</span><span>一覧</span>
     </button>
     <button class="tool-btn" id="btn-export" onclick="showExportModal()">
-      <span class="icon">📤</span><span>エクスポート</span>
+      <span class="icon">📤</span><span>書き出し</span>
     </button>
   </div>
 </div>
@@ -737,15 +771,20 @@
     <div class="modal-handle"></div>
     <div class="modal-title" id="pin-modal-title">📍 ピン #1</div>
     <div class="status-row">
-      <div class="status-chip ok" id="chip-ok" onclick="setPinStatus('ok')">✅ OK</div>
-      <div class="status-chip ng" id="chip-ng" onclick="setPinStatus('ng')">❌ NG</div>
-      <div class="status-chip check" id="chip-check" onclick="setPinStatus('check')">⚠️ 確認</div>
+      <div class="status-chip ok" id="chip-ok" data-st="ok" onclick="setPinStatus('ok')">✅ OK</div>
+      <div class="status-chip ng" id="chip-ng" data-st="ng" onclick="setPinStatus('ng')">❌ NG</div>
+      <div class="status-chip check" id="chip-check" data-st="check" onclick="setPinStatus('check')">⚠️ 確認</div>
     </div>
     <button class="bt-btn" id="pin-form-btn" style="margin-bottom:8px" onclick="openFormSettings()">📄 帳票</button>
     <div id="pin-photos" class="pin-photos"></div>
     <textarea class="memo" id="pin-memo" placeholder="メモを入力..." rows="3"></textarea>
     <div style="font-size:12px; color:var(--text2); margin-top:6px" id="pin-date"></div>
     <button class="btn-primary" onclick="savePinDetail()">保存</button>
+    <div class="status-row bottom">
+      <div class="status-chip ok" data-st="ok" onclick="setPinStatus('ok')">✅ OK</div>
+      <div class="status-chip ng" data-st="ng" onclick="setPinStatus('ng')">❌ NG</div>
+      <div class="status-chip check" data-st="check" onclick="setPinStatus('check')">⚠️ 確認</div>
+    </div>
     <button class="btn-danger" onclick="deletePin()">このピンを削除</button>
   </div>
 </div>
@@ -791,6 +830,23 @@
       <span id="pe-size-val">8px</span>
     </div>
     <div class="pe-row pe-font-row" id="pe-fonts" style="display:none"></div>
+  </div>
+</div>
+
+<!-- 横長カメラ（縦持ちのまま横向き写真を撮る） -->
+<div id="cam43">
+  <div class="c-top">
+    <button type="button" onclick="closeCam43()">✕ 閉じる</button>
+    <button type="button" id="cam43-torch" style="display:none" onclick="toggleCam43Torch()">🔦 ライト</button>
+  </div>
+  <div class="c-mid">
+    <div class="c-frame"><video id="cam43-video" playsinline muted autoplay></video></div>
+    <div class="c-msg" id="cam43-msg"></div>
+  </div>
+  <div class="c-bottom">
+    <span></span>
+    <button type="button" id="cam43-shot" aria-label="撮影" onclick="shootCam43()" disabled></button>
+    <button type="button" style="justify-self:end" onclick="cam43ToNative()">標準カメラ</button>
   </div>
 </div>
 
@@ -1228,7 +1284,7 @@ function loadFloorImage(floor) {
     const iw = img.naturalWidth, ih = img.naturalHeight;
     // 診断用：保存されている図面の実ピクセルサイズをヘッダーに表示
     const tag = document.getElementById('build-tag');
-    if (tag) tag.textContent = 'build 1229b · ' + iw + '×' + ih + 'px';
+    if (tag) tag.textContent = 'build 1229c · ' + iw + '×' + ih + 'px';
     const scale = Math.min(vw / iw, vh / ih, 1);
     fitScale = scale; // この倍率＝図面全体表示。ピンサイズの基準
     // 初期表示倍率より小さく縮小できるようにする（最小は初期倍率の0.6倍まで）
@@ -1490,6 +1546,7 @@ function renderPins() {
   floor.pins.forEach(pin => {
     const el = document.createElement('div');
     el.className = 'pin status-' + pin.status;
+    el.dataset.id = pin.id;
     el.style.left = (pin.x * img.naturalWidth) + 'px';
     el.style.top = (pin.y * img.naturalHeight) + 'px';
     el.innerHTML = `
@@ -1499,7 +1556,8 @@ function renderPins() {
       </svg>
       <div class="pin-num">${pin.num}</div>
     `;
-    el.addEventListener('click', e => { e.stopPropagation(); openPinDetail(pin.id); });
+    el.addEventListener('click', e => { e.stopPropagation(); if (Date.now() - _pinDragEnd < 400) return; openPinDetail(pin.id); });
+    el.addEventListener('contextmenu', e => e.preventDefault());
     layer.appendChild(el);
   });
   updatePinSizes(); // 現在のズームに合わせてピンの大きさを反映
@@ -1548,8 +1606,9 @@ function openPinDetail(pinId) {
 }
 
 function updateStatusChips(status) {
-  ['ok','ng','check'].forEach(s => {
-    const chip = document.getElementById('chip-' + s);
+  // 上と、保存ボタンの下の両方
+  document.querySelectorAll('#pin-modal .status-chip').forEach(chip => {
+    const s = chip.dataset.st;
     chip.className = 'status-chip ' + s + (status === s ? ' selected-' + s : '');
   });
 }
@@ -1558,6 +1617,9 @@ function setPinStatus(status) {
   if (!_editingPin) return;
   _editingPin.status = status;
   updateStatusChips(status);
+  save(); // 保存ボタンの下で押すこともあるので、その場で残す
+  renderPins();
+  updateSummary();
 }
 
 // 写真コメントを「ラベル＋内容」の2列表として構築（行追加・削除可）。
@@ -2493,7 +2555,9 @@ function renderPinPhotos(pin) {
   addBtn.innerHTML = '<span>📷</span><span>撮影</span>';
   addBtn.onclick = () => {
     state.pendingPhotoForPin = _editingPin.id;
-    document.getElementById('camera-input').click();
+    // 縦に持っている時は横長カメラ。横に持っている時は標準のカメラで横向きに撮れる
+    if (window.innerHeight > window.innerWidth && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) openCam43();
+    else document.getElementById('camera-input').click();
   };
 
   // ファイル（ギャラリー/Files/OneDrive）から写真をインポートするボタン
@@ -2779,11 +2843,14 @@ async function fileToPhoto43(file) {
 
 // 撮影（1枚）／インポート（複数可）兼用。選んだ画像を順に4:3で取り込む。
 async function handleCameraCapture(input) {
-  const files = Array.from(input.files || []);
-  if (!files.length) { input.value = ''; return; }
+  await addPhotoFiles(Array.from(input.files || []));
+  input.value = ''; // 同じ写真を連続で選べるようにリセット
+}
+async function addPhotoFiles(files) {
+  if (!files.length) return;
   const floor = getFloor(state.currentFloorId);
   const pin = floor && floor.pins.find(p => p.id === state.pendingPhotoForPin);
-  if (!pin) { input.value = ''; return; }
+  if (!pin) return;
   let added = 0;
   for (const file of files) {
     try {
@@ -2801,8 +2868,60 @@ async function handleCameraCapture(input) {
   } else {
     alert('写真の読み込みに失敗しました。もう一度お試しください。');
   }
-  input.value = ''; // 同じ写真を連続で選べるようにリセット
 }
+
+// ===== 横長カメラ =====
+let _cam43 = null, _cam43Seq = 0; // 映像の流れ／開いた回数（開く途中で閉じた時の始末用）
+async function openCam43() {
+  const seq = ++_cam43Seq, msg = document.getElementById('cam43-msg'), v = document.getElementById('cam43-video');
+  document.getElementById('cam43').classList.add('open');
+  document.getElementById('cam43-shot').disabled = true;
+  document.getElementById('cam43-torch').style.display = 'none';
+  msg.textContent = 'カメラを準備しています…';
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 4032 }, height: { ideal: 3024 } } });
+    if (seq !== _cam43Seq) { st.getTracks().forEach(t => t.stop()); return; }
+    _cam43 = st;
+    v.srcObject = st;
+    await v.play();
+    if (seq !== _cam43Seq) return;
+    const t = st.getVideoTracks()[0], cap = t.getCapabilities ? t.getCapabilities() : {};
+    if (cap.torch) document.getElementById('cam43-torch').style.display = '';
+    document.getElementById('cam43-shot').disabled = false;
+    msg.textContent = '縦に持ったままで横向きの写真になります（枠の中が写ります）';
+  } catch (err) {
+    if (seq !== _cam43Seq) return;
+    msg.textContent = 'カメラを使えませんでした。カメラの許可を確かめるか、右下の「標準カメラ」で撮ってください（縦で撮ると上下が切れます）。';
+  }
+}
+function closeCam43() {
+  _cam43Seq++;
+  if (_cam43) _cam43.getTracks().forEach(t => t.stop());
+  _cam43 = null;
+  document.getElementById('cam43-video').srcObject = null;
+  document.getElementById('cam43').classList.remove('open');
+}
+function cam43ToNative() { closeCam43(); document.getElementById('camera-input').click(); }
+function toggleCam43Torch() {
+  const t = _cam43 && _cam43.getVideoTracks()[0];
+  if (!t) return;
+  const on = !(t.getSettings && t.getSettings().torch);
+  t.applyConstraints({ advanced: [{ torch: on }] }).catch(() => {});
+}
+async function shootCam43() {
+  const v = document.getElementById('cam43-video'), w = v.videoWidth, h = v.videoHeight, btn = document.getElementById('cam43-shot');
+  if (!w || !h || btn.disabled) return;
+  btn.disabled = true;
+  const cw = Math.min(w, Math.round(h * 4 / 3)), ch = Math.min(h, Math.round(cw * 3 / 4)); // 枠に見えている範囲（中央の4:3）
+  const c = document.createElement('canvas');
+  c.width = cw; c.height = ch;
+  c.getContext('2d').drawImage(v, Math.round((w - cw) / 2), Math.round((h - ch) / 2), cw, ch, 0, 0, cw, ch);
+  const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.95));
+  closeCam43();
+  await addPhotoFiles(blob ? [new File([blob], 'photo.jpg', { type: 'image/jpeg' })] : []);
+  if (!blob) alert('撮影に失敗しました。もう一度お試しください。');
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && document.getElementById('cam43').classList.contains('open')) closeCam43(); });
 
 function savePinDetail() {
   if (!_editingPin) return;
@@ -2877,7 +2996,8 @@ function updateSummary() {
 // ========== MODE ==========
 function setMode(mode) {
   state.mode = mode;
-  ['pin','move','list'].forEach(m => {
+  cancelPinDrag();
+  ['pin','movepin','move','list'].forEach(m => {
     document.getElementById('btn-' + m + '-mode').classList.toggle('active', m === mode);
   });
 
@@ -2958,10 +3078,104 @@ function setupGestures() {
   view.addEventListener('touchstart', onTouchStart, { passive: false });
   view.addEventListener('touchmove', onTouchMove, { passive: false });
   view.addEventListener('touchend', onTouchEnd, { passive: false });
+  view.addEventListener('touchcancel', () => { gesture.active = false; cancelPinDrag(); });
   view.addEventListener('click', onClick);
+  // PC：マウスでもピンを動かせる
+  view.addEventListener('mousedown', e => {
+    if (e.button !== 0 || Date.now() - _pinDragEnd < 400) return;
+    startPinDrag(e.target, e.clientX, e.clientY, false);
+    if (_pinDrag) e.preventDefault();
+  });
+  window.addEventListener('mousemove', e => { if (_pinDrag) movePinDrag(e.clientX, e.clientY); });
+  window.addEventListener('mouseup', () => endPinDrag());
+}
+
+// ----- ピンの移動 -----
+// 「ピン移動」の時はピンをそのまま引く。ほかの時は0.5秒の長押しで持ち上げてから引く。
+let _pinDrag = null;    // { pin, el, sx, sy, on 持ち上げ中, moved, lift 指の上へ出す量, timer }
+let _pinDragEnd = 0;    // 移動した直後のクリックで詳細を開かないため
+let _pinUndo = null;    // { pin, floor, x, y, timer }
+function startPinDrag(target, x, y, touch) {
+  cancelPinDrag();
+  const el = target.closest && target.closest('.pin'), floor = getFloor(state.currentFloorId);
+  const pin = el && floor && floor.pins.find(p => p.id === el.dataset.id);
+  if (!pin) return;
+  const d = _pinDrag = { pin, floor, el, sx: x, sy: y, on: false, moved: false, lift: touch ? 40 : 0, timer: null };
+  if (state.mode !== 'movepin') d.timer = setTimeout(() => { if (_pinDrag === d) liftPin(d); }, 500);
+}
+function liftPin(d) {
+  clearTimeout(d.timer);
+  d.on = true;
+  d.el.classList.add('dragging');
+  if (navigator.vibrate) navigator.vibrate(20);
+  placePin(d, d.sx, d.sy);
+}
+function placePin(d, x, y) {
+  const img = document.getElementById('plan-img'), W = img.naturalWidth, H = img.naturalHeight, c = v => Math.min(1, Math.max(0, v));
+  d.x = c(d.pin.x + (x - d.sx) / transform.scale / W);
+  d.y = c(d.pin.y + (y - d.sy - d.lift) / transform.scale / H);
+  d.el.style.left = d.x * W + 'px';
+  d.el.style.top = d.y * H + 'px';
+}
+// true を返した時はピンを引いている（図面は動かさない）
+function movePinDrag(x, y) {
+  const d = _pinDrag;
+  if (!d) return false;
+  const far = Math.hypot(x - d.sx, y - d.sy) > 6;
+  if (!d.on) {
+    if (!far) return true;                                  // 長押しの待ち。小さな揺れでは図面を動かさない
+    if (state.mode !== 'movepin') { cancelPinDrag(); return false; } // 待たずに動かした＝図面の移動
+    liftPin(d);
+  }
+  if (far) d.moved = true;
+  placePin(d, x, y);
+  return true;
+}
+// true を返した時はピンを引いていた（クリックにしない）
+function endPinDrag() {
+  const d = _pinDrag;
+  if (!d) return false;
+  if (!d.on || !d.moved) { const on = d.on; cancelPinDrag(); if (on) _pinDragEnd = Date.now(); return on; }
+  _pinDrag = null;
+  _pinDragEnd = Date.now();
+  showPinUndo({ pin: d.pin, floor: d.floor, x: d.pin.x, y: d.pin.y });
+  d.pin.x = d.x; d.pin.y = d.y;
+  save();
+  renderPins();
+  return true;
+}
+function cancelPinDrag() {
+  const d = _pinDrag;
+  if (!d) return;
+  _pinDrag = null;
+  clearTimeout(d.timer);
+  if (d.on) renderPins();
+}
+function showPinUndo(u) {
+  hidePinUndo();
+  const bar = document.getElementById('pin-undo');
+  bar.firstElementChild.textContent = 'ピン #' + u.pin.num + ' を移動しました';
+  bar.classList.add('show');
+  _pinUndo = u;
+  u.timer = setTimeout(hidePinUndo, 7000);
+}
+function hidePinUndo() {
+  if (_pinUndo) clearTimeout(_pinUndo.timer);
+  _pinUndo = null;
+  document.getElementById('pin-undo').classList.remove('show');
+}
+function undoPinMove() {
+  const u = _pinUndo;
+  if (!u) return;
+  hidePinUndo();
+  u.pin.x = u.x; u.pin.y = u.y;
+  save();
+  if (u.floor.id === state.currentFloorId) renderPins();
 }
 
 function onTouchStart(e) {
+  if (e.touches.length === 1) startPinDrag(e.target, e.touches[0].clientX, e.touches[0].clientY, true);
+  else cancelPinDrag(); // 2本指はピンチ
   if (e.touches.length === 1) {
     gesture.active = true;
     gesture.startX = e.touches[0].clientX;
@@ -2988,6 +3202,7 @@ function onTouchStart(e) {
 function onTouchMove(e) {
   if (!gesture.active) return;
   e.preventDefault();
+  if (e.touches.length === 1 && movePinDrag(e.touches[0].clientX, e.touches[0].clientY)) return;
 
   if (e.touches.length === 2) {
     const dist = getTouchDist(e.touches);
@@ -3011,7 +3226,7 @@ function onTouchMove(e) {
     const dy = e.touches[0].clientY - gesture.startY;
     if (Math.abs(dx) > 5 || Math.abs(dy) > 5) gesture.moved = true;
 
-    if (state.mode === 'move' || gesture.moved === false) {
+    if (state.mode === 'move' || state.mode === 'movepin' || gesture.moved === false) {
       transform.x = gesture.startTX + dx;
       transform.y = gesture.startTY + dy;
       applyTransform();
@@ -3021,6 +3236,7 @@ function onTouchMove(e) {
 
 function onTouchEnd(e) {
   gesture.active = false;
+  if (endPinDrag()) e.preventDefault();
 }
 
 function onClick(e) {
