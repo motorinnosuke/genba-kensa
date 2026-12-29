@@ -1,5 +1,5 @@
 // 圏外でも開けるように、アプリの部品を端末に控える。控えをすぐ出し、裏で新しい版を取りに行く
-const CACHE = 'genba-kensa-8ae9049f92';
+const CACHE = 'genba-kensa-2742ecad58';
 const CORE = ['./', './index.html', './pdf.min.js', './pdf.worker.min.js', './manifest.webmanifest', './icon.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE.map(u => new Request(u, { cache: 'reload' }))))); });
 self.addEventListener('activate', e => e.waitUntil(caches.keys()

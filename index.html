@@ -38,53 +38,30 @@
 
   #app { display: flex; flex-direction: column; height: 100%; padding-top: var(--safe-top); }
 
-  /* HEADER */
-  header {
-    background: var(--surface);
-    padding: 12px 16px;
-    display: flex; align-items: center; gap: 10px;
-    border-bottom: 1px solid rgba(233,69,96,0.3);
-    flex-shrink: 0;
+  /* 上段は1列だけ：左はフォルダと図面（横に送る）、右端は件数（固定） */
+  #topbar {
+    display: flex; align-items: center; flex-shrink: 0; height: 34px;
+    background: var(--surface); border-bottom: 1px solid rgba(233,69,96,0.3);
   }
-  header h1 { font-size: 16px; font-weight: 700; color: var(--accent); letter-spacing: 0.05em; flex: 1; }
-  .header-btn {
-    background: var(--accent2); border: 1px solid var(--accent); color: var(--text);
-    border-radius: 8px; padding: 6px 12px; font-size: 13px; cursor: pointer;
-    display: flex; align-items: center; gap: 4px;
+  #tabs-scroll {
+    flex: 1; min-width: 0; height: 100%; display: flex; align-items: center; gap: 5px;
+    padding: 0 6px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
   }
-
-  /* FLOOR TABS */
-  #floor-tabs {
-    display: flex; overflow-x: auto; gap: 8px; padding: 10px 16px;
-    background: var(--surface2); flex-shrink: 0;
-    border-bottom: 1px solid rgba(255,255,255,0.05);
-    scrollbar-width: none;
+  #tabs-scroll::-webkit-scrollbar { display: none; }
+  /* 中のタブをそのまま1列に並べ、追加ボタンとビルド番号は後ろへ回す */
+  #folder-tabs, #floor-tabs { display: contents; }
+  .floor-tab, .folder-tab {
+    flex-shrink: 0; height: 28px; display: flex; align-items: center; padding: 0 10px;
+    font-size: 12px; cursor: pointer; white-space: nowrap; color: var(--text2);
+    border: 1px solid rgba(255,255,255,0.1);
   }
-  #floor-tabs::-webkit-scrollbar { display: none; }
-  .floor-tab {
-    flex-shrink: 0; padding: 6px 14px; border-radius: 20px;
-    background: var(--surface); border: 1px solid rgba(255,255,255,0.1);
-    color: var(--text2); font-size: 13px; cursor: pointer; white-space: nowrap;
-    transition: all 0.2s;
-  }
+  .floor-tab { border-radius: 14px; background: var(--surface2); transition: all 0.2s; }
   .floor-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .floor-tab.add-btn { border-style: dashed; color: var(--accent); }
-
-  /* FOLDER TABS（図面を整理するフォルダ） */
-  #folder-tabs {
-    display: flex; overflow-x: auto; gap: 8px; padding: 8px 16px;
-    background: var(--surface); flex-shrink: 0;
-    border-bottom: 1px solid rgba(255,255,255,0.05);
-    scrollbar-width: none;
-  }
-  #folder-tabs::-webkit-scrollbar { display: none; }
-  .folder-tab {
-    flex-shrink: 0; padding: 5px 12px; border-radius: 8px;
-    background: var(--surface2); border: 1px solid rgba(255,255,255,0.1);
-    color: var(--text2); font-size: 13px; cursor: pointer; white-space: nowrap;
-  }
+  .folder-tab { border-radius: 7px; background: var(--surface2); }
   .folder-tab.active { background: var(--accent2); border-color: var(--accent); color: var(--text); }
-  .folder-tab.add-btn { border-style: dashed; color: var(--accent); background: transparent; }
+  .floor-tab.add-btn, .folder-tab.add-btn { order: 1; border-style: dashed; color: var(--accent); background: transparent; }
+  .folder-tab.add-btn { order: 2; }
+  #build-tag { order: 3; flex-shrink: 0; font-size: 10px; color: var(--text2); white-space: nowrap; }
 
   /* MAIN CONTENT */
   #main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
@@ -133,17 +110,17 @@
   /* TOOLBAR */
   #toolbar {
     background: var(--surface); border-top: 1px solid rgba(255,255,255,0.08);
-    padding: 10px 16px; padding-bottom: calc(10px + var(--safe-bottom));
-    display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+    padding: 3px 6px; padding-bottom: calc(3px + var(--safe-bottom));
+    display: flex; align-items: center; gap: 5px; flex-shrink: 0;
   }
   .tool-btn {
-    flex: 1; padding: 10px 4px; border-radius: 10px;
+    flex: 1; min-width: 0; height: 34px; padding: 0 2px; border-radius: 8px; white-space: nowrap;
     background: var(--surface2); border: 1px solid rgba(255,255,255,0.1);
     color: var(--text2); font-size: 11px; cursor: pointer;
-    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    display: flex; align-items: center; justify-content: center; gap: 4px;
     transition: all 0.15s;
   }
-  .tool-btn .icon { font-size: 20px; }
+  .tool-btn .icon { font-size: 15px; }
   .tool-btn.active, .tool-btn:active { background: var(--accent2); border-color: var(--accent); color: var(--accent); }
 
   /* MODALS */
@@ -606,19 +583,15 @@
 
   /* Zoom hint */
   .zoom-hint {
-    position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%);
+    position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%);
     background: rgba(0,0,0,0.6); color: rgba(255,255,255,0.6);
     font-size: 11px; padding: 4px 10px; border-radius: 20px; pointer-events: none;
     transition: opacity 0.5s; white-space: nowrap;
   }
 
-  /* Summary bar */
-  #summary-bar {
-    background: var(--surface2); padding: 8px 16px;
-    display: flex; gap: 12px; flex-shrink: 0;
-    border-bottom: 1px solid rgba(255,255,255,0.05);
-  }
-  .summary-item { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+  /* 件数（上段の右端） */
+  #summary-bar { display: flex; gap: 7px; flex-shrink: 0; padding: 0 8px; }
+  .summary-item { display: flex; align-items: center; gap: 3px; font-size: 12px; }
   .summary-dot { width: 8px; height: 8px; border-radius: 50%; }
 
   /* 隠しファイル入力：display:none だと一部 iOS Safari で
@@ -628,54 +601,30 @@
     opacity: 0; overflow: hidden; pointer-events: none; z-index: -1;
   }
 
-  /* 横画面（高さが低い）では上下のUIを薄くして、図面表示を最大化する */
+  /* 横画面（高さが低い）では上下の列をさらに薄くする */
   @media (orientation: landscape) and (max-height: 560px) {
-    /* 上の3段(ヘッダー・フォルダ・図面タブ)を横1段にまとめる */
-    #topbar {
-      display: flex; flex-direction: row; align-items: center; gap: 6px;
-      overflow-x: auto; scrollbar-width: none;
-      background: var(--surface); border-bottom: 1px solid rgba(233,69,96,0.3);
-    }
-    #topbar::-webkit-scrollbar { display: none; }
-    #topbar > header,
-    #topbar > #folder-tabs,
-    #topbar > #floor-tabs {
-      flex-shrink: 0; border-bottom: none; background: transparent;
-      padding: 3px 6px; overflow: visible;
-    }
-    #topbar > header { flex-shrink: 1; min-width: 0; }
-    header h1 { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .header-btn { display: none; }   /* 図面追加は図面タブの＋でできるので省略 */
-    #build-tag { display: none; }
-    .folder-tab, .floor-tab { padding: 2px 9px; font-size: 11px; }
-
-    /* 件数バーは隠して、図面表示を最大化（約80%）にする */
-    #summary-bar { display: none; }
-    /* 下のツールバーも薄く（約60%）してさらに図面を広げる：アイコンと文字を横並びに */
-    #toolbar { padding: 2px 12px; padding-bottom: calc(2px + var(--safe-bottom)); }
-    .tool-btn { flex-direction: row; padding: 3px 4px; font-size: 9px; gap: 4px; }
+    #topbar { height: 26px; }
+    .floor-tab, .folder-tab { height: 22px; font-size: 11px; padding: 0 9px; }
+    #toolbar { padding: 2px 6px; padding-bottom: calc(2px + var(--safe-bottom)); }
+    .tool-btn { height: 24px; font-size: 10px; }
     .tool-btn .icon { font-size: 13px; }
   }
 </style>
 </head>
 <body>
 <div id="app">
-  <!-- 横画面ではこの3段(ヘッダー・フォルダ・図面)を1段に折りたたむ -->
   <div id="topbar">
-    <header>
-      <h1>📐 現場検査 <span id="build-tag" style="font-size:10px; color:var(--text2); font-weight:400">build 1229</span></h1>
-      <button class="header-btn" onclick="showFloorModal()">＋ 図面追加</button>
-    </header>
-
-    <div id="folder-tabs"></div>
-    <div id="floor-tabs"></div>
-  </div>
-
-  <div id="summary-bar">
-    <div class="summary-item"><div class="summary-dot" style="background:var(--accent)"></div><span id="sum-total">0件</span></div>
-    <div class="summary-item"><div class="summary-dot" style="background:var(--ok)"></div><span id="sum-ok">OK: 0</span></div>
-    <div class="summary-item"><div class="summary-dot" style="background:var(--ng)"></div><span id="sum-ng">NG: 0</span></div>
-    <div class="summary-item"><div class="summary-dot" style="background:var(--check)"></div><span id="sum-check">確認: 0</span></div>
+    <div id="tabs-scroll">
+      <div id="folder-tabs"></div>
+      <div id="floor-tabs"></div>
+      <span id="build-tag">build 1229b</span>
+    </div>
+    <div id="summary-bar">
+      <div class="summary-item" title="ピンの数"><div class="summary-dot" style="background:var(--accent)"></div><span id="sum-total">0</span></div>
+      <div class="summary-item" title="OK"><div class="summary-dot" style="background:var(--ok)"></div><span id="sum-ok">0</span></div>
+      <div class="summary-item" title="NG"><div class="summary-dot" style="background:var(--ng)"></div><span id="sum-ng">0</span></div>
+      <div class="summary-item" title="確認"><div class="summary-dot" style="background:var(--check)"></div><span id="sum-check">0</span></div>
+    </div>
   </div>
 
   <div id="main">
@@ -1279,7 +1228,7 @@ function loadFloorImage(floor) {
     const iw = img.naturalWidth, ih = img.naturalHeight;
     // 診断用：保存されている図面の実ピクセルサイズをヘッダーに表示
     const tag = document.getElementById('build-tag');
-    if (tag) tag.textContent = 'build 1229 · ' + iw + '×' + ih + 'px';
+    if (tag) tag.textContent = 'build 1229b · ' + iw + '×' + ih + 'px';
     const scale = Math.min(vw / iw, vh / ih, 1);
     fitScale = scale; // この倍率＝図面全体表示。ピンサイズの基準
     // 初期表示倍率より小さく縮小できるようにする（最小は初期倍率の0.6倍まで）
@@ -1325,6 +1274,13 @@ function renderFloorTabs() {
   addBtn.textContent = '＋ 図面追加';
   addBtn.onclick = showFloorModal;
   tabs.appendChild(addBtn);
+  // 選んでいる図面が隠れていたら、見える位置まで送る
+  const act = tabs.querySelector('.active'), sc = document.getElementById('tabs-scroll');
+  if (act) {
+    const a = act.getBoundingClientRect(), b = sc.getBoundingClientRect();
+    if (a.left < b.left || a.width > b.width) sc.scrollLeft += a.left - b.left - 6;
+    else if (a.right > b.right) sc.scrollLeft += a.right - b.right + 6;
+  }
 }
 
 // 現在のフォルダで表示すべき図面（null=すべて）
@@ -2905,17 +2861,17 @@ function statusLabel(s) {
 function updateSummary() {
   const floor = getFloor(state.currentFloorId);
   if (!floor) {
-    document.getElementById('sum-total').textContent = '0件';
-    document.getElementById('sum-ok').textContent = 'OK: 0';
-    document.getElementById('sum-ng').textContent = 'NG: 0';
-    document.getElementById('sum-check').textContent = '確認: 0';
+    document.getElementById('sum-total').textContent = '0';
+    document.getElementById('sum-ok').textContent = '0';
+    document.getElementById('sum-ng').textContent = '0';
+    document.getElementById('sum-check').textContent = '0';
     return;
   }
   const pins = floor.pins;
-  document.getElementById('sum-total').textContent = pins.length + '件';
-  document.getElementById('sum-ok').textContent = 'OK: ' + pins.filter(p=>p.status==='ok').length;
-  document.getElementById('sum-ng').textContent = 'NG: ' + pins.filter(p=>p.status==='ng').length;
-  document.getElementById('sum-check').textContent = '確認: ' + pins.filter(p=>p.status==='check').length;
+  document.getElementById('sum-total').textContent = pins.length;
+  document.getElementById('sum-ok').textContent = pins.filter(p=>p.status==='ok').length;
+  document.getElementById('sum-ng').textContent = pins.filter(p=>p.status==='ng').length;
+  document.getElementById('sum-check').textContent = pins.filter(p=>p.status==='check').length;
 }
 
 // ========== MODE ==========
