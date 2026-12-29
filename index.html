@@ -1,0 +1,4124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="現場検査">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<title>現場検査アプリ</title>
+<!-- テキスト注釈用Webフォント（端末にMS/Meiryo系が無い場合のフォールバック）。
+     ゴシック=Noto Sans JP / 明朝=Noto Serif JP / メイリオ系=Zen Kaku Gothic New -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700&family=Noto+Serif+JP:wght@400;700&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0f1a;
+    --surface: #1a1a2e;
+    --surface2: #16213e;
+    --accent: #e94560;
+    --accent2: #0f3460;
+    --text: #eaeaea;
+    --text2: #8892a4;
+    --ok: #2ecc71;
+    --ng: #e74c3c;
+    --check: #f39c12;
+    --pin-size: 32px;
+    --radius: 12px;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', sans-serif; }
+
+  #app { display: flex; flex-direction: column; height: 100%; padding-top: var(--safe-top); }
+
+  /* HEADER */
+  header {
+    background: var(--surface);
+    padding: 12px 16px;
+    display: flex; align-items: center; gap: 10px;
+    border-bottom: 1px solid rgba(233,69,96,0.3);
+    flex-shrink: 0;
+  }
+  header h1 { font-size: 16px; font-weight: 700; color: var(--accent); letter-spacing: 0.05em; flex: 1; }
+  .header-btn {
+    background: var(--accent2); border: 1px solid var(--accent); color: var(--text);
+    border-radius: 8px; padding: 6px 12px; font-size: 13px; cursor: pointer;
+    display: flex; align-items: center; gap: 4px;
+  }
+
+  /* FLOOR TABS */
+  #floor-tabs {
+    display: flex; overflow-x: auto; gap: 8px; padding: 10px 16px;
+    background: var(--surface2); flex-shrink: 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    scrollbar-width: none;
+  }
+  #floor-tabs::-webkit-scrollbar { display: none; }
+  .floor-tab {
+    flex-shrink: 0; padding: 6px 14px; border-radius: 20px;
+    background: var(--surface); border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text2); font-size: 13px; cursor: pointer; white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .floor-tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .floor-tab.add-btn { border-style: dashed; color: var(--accent); }
+
+  /* FOLDER TABS（図面を整理するフォルダ） */
+  #folder-tabs {
+    display: flex; overflow-x: auto; gap: 8px; padding: 8px 16px;
+    background: var(--surface); flex-shrink: 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    scrollbar-width: none;
+  }
+  #folder-tabs::-webkit-scrollbar { display: none; }
+  .folder-tab {
+    flex-shrink: 0; padding: 5px 12px; border-radius: 8px;
+    background: var(--surface2); border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text2); font-size: 13px; cursor: pointer; white-space: nowrap;
+  }
+  .folder-tab.active { background: var(--accent2); border-color: var(--accent); color: var(--text); }
+  .folder-tab.add-btn { border-style: dashed; color: var(--accent); background: transparent; }
+
+  /* MAIN CONTENT */
+  #main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+
+  /* PLAN VIEW */
+  #plan-view { flex: 1; position: relative; overflow: hidden; touch-action: none; background: #111; }
+  /* 図面の表示はこのcanvas。ビューポートを覆い、タッチはplan-viewに通す */
+  #plan-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  #plan-canvas-wrap {
+    position: absolute; transform-origin: 0 0;
+    cursor: crosshair;
+  }
+  /* 描画元として保持するだけ（表示はcanvas側） */
+  #plan-canvas-wrap img { display: none; }
+  .no-plan {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 16px; color: var(--text2);
+  }
+  .no-plan-icon { font-size: 64px; opacity: 0.3; }
+  .no-plan p { font-size: 15px; }
+  .upload-plan-btn {
+    background: var(--accent); color: #fff; border: none;
+    padding: 12px 24px; border-radius: var(--radius); font-size: 15px; cursor: pointer;
+  }
+
+  /* PINS */
+  .pin {
+    position: absolute; transform: translate(-50%, -100%);
+    transform-origin: 50% 100%; /* 先端(下中央)を軸にズーム逆スケールする */
+    width: var(--pin-size); cursor: pointer;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));
+    z-index: 10;
+    touch-action: none;
+  }
+  .pin:active { transform: translate(-50%, -100%) scale(1.2); }
+  .pin svg { width: 100%; height: auto; }
+  .pin.status-ok svg .pin-fill { fill: var(--ok); }
+  .pin.status-ng svg .pin-fill { fill: var(--ng); }
+  .pin.status-check svg .pin-fill { fill: var(--check); }
+  .pin.status-none svg .pin-fill { fill: var(--accent); }
+  .pin-num {
+    position: absolute; top: 3px; left: 50%; transform: translateX(-50%);
+    font-size: 10px; font-weight: 700; color: #fff; pointer-events: none;
+  }
+
+  /* TOOLBAR */
+  #toolbar {
+    background: var(--surface); border-top: 1px solid rgba(255,255,255,0.08);
+    padding: 10px 16px; padding-bottom: calc(10px + var(--safe-bottom));
+    display: flex; align-items: center; gap: 8px; flex-shrink: 0;
+  }
+  .tool-btn {
+    flex: 1; padding: 10px 4px; border-radius: 10px;
+    background: var(--surface2); border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text2); font-size: 11px; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+    transition: all 0.15s;
+  }
+  .tool-btn .icon { font-size: 20px; }
+  .tool-btn.active, .tool-btn:active { background: var(--accent2); border-color: var(--accent); color: var(--accent); }
+
+  /* MODALS */
+  /* 図面ファイルのドラッグ&ドロップ受け（PCブラウザ） */
+  #drop-overlay {
+    position: fixed; inset: 0; z-index: 900; display: none;
+    align-items: center; justify-content: center;
+    background: rgba(59,130,246,0.18); pointer-events: none;
+  }
+  #drop-overlay.show { display: flex; }
+  #drop-overlay .drop-box {
+    border: 4px dashed #fff; border-radius: 16px; padding: 36px 56px;
+    background: rgba(15,23,42,0.75); color: #fff; font-size: 22px; font-weight: 700;
+  }
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+    display: flex; align-items: flex-end; z-index: 100;
+    opacity: 0; pointer-events: none; transition: opacity 0.25s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--surface); width: 100%; border-radius: 20px 20px 0 0;
+    padding: 20px 20px calc(20px + var(--safe-bottom));
+    transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.32,0.72,0,1);
+    max-height: 90vh; overflow-y: auto;
+  }
+  .modal-overlay.open .modal { transform: translateY(0); }
+  .modal-handle { width: 40px; height: 4px; background: rgba(255,255,255,0.2); border-radius: 2px; margin: 0 auto 16px; }
+  .modal-title { font-size: 17px; font-weight: 700; margin-bottom: 16px; }
+
+  /* PIN DETAIL */
+  .pin-photos { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+  .photo-thumb .del-photo,
+  .photo-row-thumb .del-photo {
+    position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,0.6);
+    border: none; color: #fff; border-radius: 50%; width: 22px; height: 22px;
+    font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  /* 写真＋コメントの1行（写真の横にコメント） */
+  .photo-row { display: flex; gap: 10px; align-items: stretch; }
+  .photo-row-thumb {
+    position: relative; width: 200px; aspect-ratio: 4 / 3; flex-shrink: 0;
+    align-self: flex-start; /* コメント表が縦に伸びても写真は4:3のまま（引き伸ばさない） */
+    border-radius: 8px; overflow: hidden; background: var(--surface2);
+  }
+  .photo-row-thumb img { width: 100%; height: 100%; object-fit: cover; cursor: pointer; }
+  .photo-comment {
+    flex: 1; background: var(--surface2); border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text); border-radius: 8px; padding: 8px; font-size: 13px;
+    resize: none; font-family: inherit; outline: none;
+  }
+  .photo-comment:focus { border-color: var(--accent); }
+  /* 写真コメント：ラベル＋内容の2列の表（行追加可） */
+  .photo-comment-table {
+    flex: 1; min-width: 0; display: flex; flex-direction: column;
+    background: var(--surface2); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px; overflow: hidden;
+  }
+  .pct-row { display: flex; align-items: stretch; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .pct-cell {
+    padding: 6px 8px; font-size: 13px; color: var(--text); outline: none;
+    min-height: 1.6em; white-space: pre-wrap; word-break: break-word; line-height: 1.4;
+  }
+  .pct-label {
+    width: 34%; flex-shrink: 0; border-right: 1px solid rgba(255,255,255,0.08);
+    background: rgba(255,255,255,0.04); font-weight: 600;
+  }
+  .pct-value { flex: 1; min-width: 0; }
+  .pct-cell:focus { background: rgba(255,255,255,0.08); }
+  .pct-cell:empty::before { content: attr(data-ph); color: var(--text2); opacity: .55; }
+  .pct-del {
+    flex-shrink: 0; width: 26px; border: none; background: transparent;
+    color: var(--text2); cursor: pointer; font-size: 12px; align-self: center;
+  }
+  .pct-del:hover { color: var(--ng, #e06c5b); }
+  .pct-add {
+    border: none; background: rgba(255,255,255,0.05); color: var(--text2);
+    cursor: pointer; padding: 7px; font-size: 12px; font-weight: 600;
+    border-top: 1px solid rgba(255,255,255,0.08);
+  }
+  .pct-add:hover { color: var(--text); background: rgba(255,255,255,0.08); }
+
+  /* 帳票の欄（耐火被覆・合成耐火／耐火被覆断熱）：写真ごとの表。選ぶ欄はプルダウン */
+  .form-panel { margin-top: 6px; background: var(--surface2); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; overflow: hidden; }
+  .ff-row { display: flex; align-items: stretch; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .ff-row:last-child { border-bottom: none; }
+  .ff-lab { flex: 0 0 82px; padding: 8px; font-size: 13px; font-weight: 600; background: rgba(255,255,255,0.04); display: flex; align-items: center; }
+  .ff-val { flex: 1; min-width: 0; display: flex; gap: 4px; padding: 3px 4px; flex-wrap: wrap; align-items: center; }
+  .ff-val select, .ff-val input, .ff-val textarea {
+    flex: 1 1 90px; min-width: 0; width: 100%; background: var(--surface); color: var(--text);
+    border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 7px 6px; font-size: 16px; font-family: inherit;
+  }
+  .ff-val select[data-ff="部位"] { flex-basis: 100%; }
+  #pin-form-btn { background: var(--surface2); color: var(--text); border: 1px solid rgba(255,255,255,0.2); border-radius: 8px; padding: 8px 12px; font-size: 13px; font-family: inherit; }
+  .ff-val textarea { flex-basis: 100%; resize: vertical; min-height: 58px; line-height: 1.4; }
+  .ff-val select option, .ff-val select optgroup { background: #fff; color: #111; }
+  .ff-unit { font-size: 13px; color: var(--text2); }
+  .ff-out { font-size: 12px; color: var(--text2); padding: 6px 8px; white-space: pre-wrap; line-height: 1.45; }
+  #form-modal .form-panel { margin: 0 0 12px; }
+  #form-modal label.ff-check { display: flex; gap: 8px; align-items: center; font-size: 14px; margin: 4px 0 12px; }
+  @media (orientation: landscape) {
+    .board-row .board-main .form-panel { flex: 1 1 0; min-width: 0; height: 100%; overflow-y: auto; margin-top: 0; }
+  }
+
+  /* 黒板方式：写真を大きく表示し、左下に工事黒板を重ねる */
+  .photo-row.board-row { flex-direction: column; }
+  /* 縦画面：写真の上に黒板を重ねる土台（黒板は absolute オーバーレイ） */
+  .board-main { position: relative; width: 100%; }
+  .board-row .photo-row-thumb { width: 100%; aspect-ratio: 4 / 3; align-self: stretch; }
+  /* 横画面の右パネル黒板：縦画面では非表示 */
+  .board-panel { display: none; }
+  /* 横画面：写真を左、黒板パネルを右に「写真と同じ高さ」で常時表示（全行が収まる） */
+  @media (orientation: landscape) {
+    .board-row .board-main {
+      display: flex; flex-direction: row; align-items: stretch; gap: 8px; height: 72vh;
+    }
+    .board-row .board-main .photo-row-thumb {
+      width: min(96vh, 60vw); height: 100%; flex: 0 0 auto; align-self: stretch;
+    }
+    .board-row .board-panel {
+      display: block; flex: 1 1 0; min-width: 0; height: 100%; overflow: hidden;
+      background: #20402e; border: 2px solid #b07a3c; border-radius: 3px; padding: 1px 2px;
+      color: #fdfdf5; font-family: "Yu Gothic","Meiryo","Hiragino Sans",sans-serif; cursor: pointer;
+    }
+    /* 行を高さいっぱいに配分＝全行が必ず1画面に収まる（縦切れ防止）。検査内容は広め */
+    .board-row .board-panel .cb-grid { height: 100%; }
+    .board-row .board-panel .cb-grow { flex: 1 1 0; min-height: 0; }
+    .board-row .board-panel .cb-grow-multi { flex: 3 1 0; }
+    .board-row .board-panel .cb-cell { font-size: 15px; line-height: 1.35; padding: 2px 8px; }
+    .board-row .board-panel .cb-multi { align-items: stretch; }
+  }
+  /* 黒板オーバーレイ（写真の約1/9サイズ・四隅へドラッグ移動・ダブルタップで拡大編集） */
+  .photo-chalkboard {
+    position: absolute; z-index: 2; width: 33%; max-width: 33%;
+    background: #20402e; border: 2px solid #b07a3c; border-radius: 3px;
+    box-shadow: 0 1px 5px rgba(0,0,0,0.5); padding: 1px 2px; overflow: hidden;
+    color: #fdfdf5; font-family: "Yu Gothic","Meiryo","Hiragino Sans",sans-serif;
+    touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
+  }
+  .photo-chalkboard.cb-dragging { cursor: grabbing; opacity: 0.92; }
+  .cb-bl { left: 4px; bottom: 4px; }
+  .cb-br { right: 4px; bottom: 4px; }
+  .cb-tl { left: 4px; top: 4px; }
+  .cb-tr { right: 4px; top: 4px; }
+  .pcb-row { display: flex; align-items: stretch; border-bottom: 1px solid rgba(255,255,255,0.18); }
+  .pcb-row:last-child { border-bottom: none; }
+  .pcb-cell {
+    padding: 1px 4px; font-size: 12px; line-height: 1.45; outline: none;
+    white-space: pre-wrap; word-break: break-word;
+  }
+  /* 小さい黒板（オーバーレイ）の文字は極小 */
+  .photo-chalkboard .pcb-cell { font-size: 9px; line-height: 1.3; padding: 0 3px; }
+  .pcb-label {
+    width: 34%; flex-shrink: 0; border-right: 1px solid rgba(255,255,255,0.18);
+    font-weight: 600; color: #eaf5d8;
+  }
+  .pcb-value { flex: 1; min-width: 0; }
+  .pcb-cell:focus { background: rgba(255,255,255,0.12); }
+  .pcb-cell:empty::before { content: attr(data-ph); color: #cfe0c0; opacity: 0.5; }
+  .pcb-del {
+    flex-shrink: 0; width: 18px; border: none; background: transparent;
+    color: rgba(255,255,255,0.55); cursor: pointer; font-size: 11px; align-self: center;
+  }
+  .pcb-del:hover { color: #ff9a8a; }
+  /* 黒板の拡大編集モーダル */
+  .board-modal {
+    position: fixed; inset: 0; z-index: 400; display: flex;
+    align-items: center; justify-content: center; padding: 20px;
+    background: rgba(0,0,0,0.75);
+  }
+  .board-modal-inner {
+    width: 100%; max-width: 480px; max-height: 88vh; overflow: auto;
+    background: #20402e; border: 4px solid #b07a3c; border-radius: 6px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.6); padding: 6px;
+    color: #fdfdf5; font-family: "Yu Gothic","Meiryo","Hiragino Sans",sans-serif;
+  }
+  .board-modal .pcb-cell { font-size: 17px; line-height: 1.6; padding: 6px 10px; }
+  .board-modal .pcb-del { width: 30px; font-size: 15px; }
+  .board-modal-actions { display: flex; gap: 10px; margin-top: 12px; }
+  .board-modal-actions button {
+    flex: 1; padding: 11px; border-radius: 9px; border: none; cursor: pointer;
+    font-size: 14px; font-weight: 700;
+  }
+  .bm-add { background: rgba(255,255,255,0.14); color: #fff; }
+  .bm-done { background: var(--accent); color: #fff; }
+
+  /* 構造化黒板グリッド（小オーバーレイ・拡大編集 共通の土台） */
+  .cb-grid { display: flex; flex-direction: column; width: 100%; }
+  .cb-grow { display: flex; align-items: stretch; border-bottom: 1px solid rgba(255,255,255,0.5); }
+  .cb-grow:last-child { border-bottom: none; }
+  .cb-cell {
+    box-sizing: border-box; /* 罫線ぶんで列幅がずれない（工区の左ずれ防止） */
+    padding: 1px 4px; min-width: 0; outline: none;
+    white-space: nowrap; overflow: hidden; text-overflow: clip;
+    border-right: 1px solid rgba(255,255,255,0.5);
+    display: flex; align-items: center;
+  }
+  .cb-cell:last-child { border-right: none; }
+  /* 空セルのプレースホルダ（会社名・氏名など）。編集モーダルでのみ表示 */
+  .board-modal .cb-cell[contenteditable="true"]:empty::before { content: attr(data-ph); color: rgba(255,255,255,0.4); }
+  .cb-lab { font-weight: 600; color: #eaf5d8; }
+  .cb-val { color: #fdfdf5; }
+  .cb-multi { display: block; align-items: stretch; white-space: normal; }
+  .cb-multi .cb-line { white-space: nowrap; overflow: hidden; }
+  /* 小さい黒板（オーバーレイ）の文字は極小・各行1行表示 */
+  .photo-chalkboard .cb-cell { font-size: 8px; line-height: 1.3; padding: 0 3px; }
+  /* 拡大編集モーダル内の黒板 */
+  .cb-board-wrap { border: 3px solid #b07a3c; border-radius: 4px; overflow: hidden; }
+  .board-modal .cb-cell { font-size: 15px; line-height: 1.5; padding: 6px 8px; }
+  .board-modal .cb-cell[contenteditable="true"] { white-space: nowrap; overflow-x: auto; }
+  .board-modal .cb-cell[contenteditable="true"]:focus { background: rgba(255,255,255,0.12); }
+  .board-modal .cb-multi { display: block; padding: 4px 6px; }
+  .cb-lines { display: flex; flex-direction: column; gap: 2px; width: 100%; }
+  .cb-line-edit { display: flex; align-items: center; gap: 4px; }
+  .cb-line-txt {
+    flex: 1; min-width: 0; white-space: nowrap; overflow-x: auto; outline: none;
+    border-bottom: 1px dashed rgba(255,255,255,0.25); padding: 2px 0;
+  }
+  .cb-line-del { border: none; background: transparent; color: rgba(255,255,255,0.55); cursor: pointer; font-size: 13px; }
+  /* 日付セルのカレンダー入力 */
+  .board-modal .cb-datecell { padding: 2px 6px; }
+  .cb-dateinput {
+    width: 100%; background: transparent; border: none; outline: none;
+    color: #fdfdf5; font-size: 15px; font-family: inherit;
+  }
+  .cb-dateinput::-webkit-calendar-picker-indicator { filter: invert(1); opacity: 0.8; cursor: pointer; }
+  .cb-line-add {
+    margin-top: 5px; border: 1px solid rgba(255,255,255,0.3); background: rgba(255,255,255,0.08);
+    color: #fff; border-radius: 6px; padding: 3px 9px; font-size: 12px; cursor: pointer;
+  }
+  /* テンプレートバー */
+  .cb-tplbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .cb-tpllabel { font-size: 12px; color: #eaf5d8; }
+  .cb-tplsel {
+    flex: 1; min-width: 120px; padding: 6px; border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.25); background: #19341f; color: #fff; font-size: 13px;
+  }
+  .cb-tplbtn {
+    border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.1); color: #fff;
+    border-radius: 6px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  /* 黒板の下のツールバー（ON/OFF・編集・コピー/貼付け・つまみ） */
+  .board-toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 6px; }
+  .board-toolbar .bt-btn {
+    border: 1px solid rgba(255,255,255,0.14); background: var(--surface2);
+    color: var(--text2); border-radius: 7px; padding: 6px 10px;
+    font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  .board-toolbar .bt-btn:hover { color: var(--text); }
+  .board-toolbar .bt-btn:disabled { opacity: 0.35; cursor: default; }
+  .board-toolbar .bt-toggle.on { background: rgba(46,204,113,0.18); color: var(--ok); border-color: transparent; }
+  .board-toolbar .bt-handle { margin-left: auto; cursor: grab; touch-action: none; font-size: 16px; }
+  .board-toolbar .bt-handle:active { cursor: grabbing; }
+  /* 挿入した豆図は大きく表示（全体が見えるよう contain・白背景） */
+  .photo-row.plan-row { flex-direction: column; }
+  .photo-row-thumb.plan-thumb { width: 100%; height: 220px; }
+  .photo-row-thumb.plan-thumb img { object-fit: contain; background: #fff; }
+  .plan-row-bottom { display: flex; gap: 10px; align-items: stretch; }
+  /* コメントをドラッグして他の写真にコピーするためのつまみ */
+  .comment-drag-handle {
+    flex-shrink: 0; width: 30px; align-self: stretch;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text2); font-size: 18px; cursor: grab; touch-action: none;
+    border-radius: 8px; background: var(--surface2); border: 1px solid rgba(255,255,255,0.1);
+    user-select: none; -webkit-user-select: none;
+  }
+  .comment-drag-handle:active { cursor: grabbing; }
+  .photo-row.drop-target { outline: 2px dashed var(--accent); outline-offset: 2px; border-radius: 8px; }
+  .comment-drag-ghost {
+    position: fixed; z-index: 300; pointer-events: none;
+    background: var(--accent); color: #fff; padding: 6px 10px; border-radius: 8px;
+    font-size: 12px; max-width: 220px; white-space: nowrap; overflow: hidden;
+    text-overflow: ellipsis; box-shadow: 0 4px 12px rgba(0,0,0,0.4); opacity: 0.95;
+  }
+  .add-photo-btn {
+    border-radius: 8px; background: var(--surface2);
+    border: 1px dashed rgba(255,255,255,0.2);
+    display: flex; flex-direction: row; align-items: center; justify-content: center;
+    gap: 8px; color: var(--text2); font-size: 13px; cursor: pointer; padding: 12px;
+  }
+  .add-photo-btn span { font-size: 20px; }
+
+  textarea.memo {
+    width: 100%; background: var(--surface2); border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text); border-radius: var(--radius); padding: 10px; font-size: 14px;
+    min-height: 80px; resize: none; font-family: inherit;
+    outline: none;
+  }
+  textarea.memo:focus { border-color: var(--accent); }
+
+  .status-row { display: flex; gap: 8px; margin-bottom: 16px; }
+  .status-chip {
+    flex: 1; padding: 8px 4px; border-radius: 8px; text-align: center;
+    font-size: 13px; font-weight: 600; cursor: pointer; border: 2px solid transparent;
+    transition: all 0.15s;
+  }
+  .status-chip.ok { background: rgba(46,204,113,0.15); color: var(--ok); }
+  .status-chip.ng { background: rgba(231,76,60,0.15); color: var(--ng); }
+  .status-chip.check { background: rgba(243,156,18,0.15); color: var(--check); }
+  .status-chip.selected-ok { border-color: var(--ok); background: rgba(46,204,113,0.3); }
+  .status-chip.selected-ng { border-color: var(--ng); background: rgba(231,76,60,0.3); }
+  .status-chip.selected-check { border-color: var(--check); background: rgba(243,156,18,0.3); }
+
+  .btn-primary {
+    width: 100%; padding: 14px; background: var(--accent); color: #fff;
+    border: none; border-radius: var(--radius); font-size: 15px; font-weight: 700;
+    cursor: pointer; margin-top: 12px;
+  }
+  .btn-danger {
+    width: 100%; padding: 12px; background: transparent; color: var(--ng);
+    border: 1px solid var(--ng); border-radius: var(--radius); font-size: 14px;
+    cursor: pointer; margin-top: 8px;
+  }
+
+  /* LIST VIEW */
+  #list-view { flex: 1; overflow-y: auto; padding: 12px 16px; display: none; }
+  .list-item {
+    background: var(--surface); border-radius: var(--radius); padding: 12px;
+    margin-bottom: 10px; display: flex; align-items: center; gap: 12px;
+    cursor: pointer; border: 1px solid rgba(255,255,255,0.06);
+  }
+  .list-pin-badge {
+    width: 36px; height: 36px; border-radius: 50%; display: flex;
+    align-items: center; justify-content: center; font-size: 14px; font-weight: 700;
+    flex-shrink: 0;
+  }
+  .badge-ok { background: rgba(46,204,113,0.2); color: var(--ok); }
+  .badge-ng { background: rgba(231,76,60,0.2); color: var(--ng); }
+  .badge-check { background: rgba(243,156,18,0.2); color: var(--check); }
+  .badge-none { background: rgba(233,69,96,0.2); color: var(--accent); }
+  .list-item-info { flex: 1; min-width: 0; }
+  .list-item-title { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+  .list-item-sub { font-size: 12px; color: var(--text2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .list-photo-count { font-size: 12px; color: var(--text2); flex-shrink: 0; }
+
+  /* FLOOR MODAL */
+  .input-field {
+    width: 100%; background: var(--surface2); border: 1px solid rgba(255,255,255,0.1);
+    color: var(--text); border-radius: var(--radius); padding: 12px; font-size: 15px;
+    outline: none; font-family: inherit; margin-bottom: 12px;
+  }
+  .input-field:focus { border-color: var(--accent); }
+
+  /* PHOTO VIEWER */
+  #photo-viewer {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.95);
+    z-index: 200; display: none; flex-direction: column;
+    align-items: center; justify-content: center;
+    overflow: hidden; touch-action: none;
+  }
+  #photo-viewer.open { display: flex; }
+  #photo-viewer img {
+    max-width: 100%; max-height: calc(100vh - 80px); object-fit: contain;
+    transform-origin: center center;
+  }
+  .viewer-hint {
+    position: absolute; bottom: calc(16px + var(--safe-bottom)); left: 50%;
+    transform: translateX(-50%); color: rgba(255,255,255,0.6); font-size: 12px;
+    pointer-events: none;
+  }
+  #photo-viewer .close-viewer {
+    position: absolute; top: calc(16px + var(--safe-top)); right: 16px;
+    background: rgba(255,255,255,0.1); border: none; color: #fff;
+    width: 40px; height: 40px; border-radius: 50%; font-size: 20px; cursor: pointer;
+  }
+  #photo-viewer .edit-viewer {
+    position: absolute; top: calc(16px + var(--safe-top)); left: 16px;
+    background: var(--accent); border: none; color: #fff; height: 40px;
+    padding: 0 16px; border-radius: 20px; font-size: 14px; cursor: pointer;
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  /* ===== 写真ペイント（注釈）エディタ ===== */
+  #photo-editor {
+    position: fixed; inset: 0; background: #111; z-index: 300;
+    display: none; flex-direction: column; touch-action: none;
+  }
+  #photo-editor.open { display: flex; }
+  .pe-topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: calc(8px + var(--safe-top)) 12px 8px; background: #1b1b1b; color: #fff;
+  }
+  .pe-topbar .pe-title { font-size: 14px; font-weight: 600; }
+  .pe-topbar button {
+    background: rgba(255,255,255,0.12); border: none; color: #fff;
+    padding: 8px 14px; border-radius: 8px; font-size: 14px; cursor: pointer;
+  }
+  .pe-topbar .pe-save { background: var(--accent); font-weight: 600; }
+  .pe-canvas-wrap {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    overflow: hidden; min-height: 0; position: relative;
+  }
+  #pe-canvas {
+    touch-action: none; background: #111; max-width: 100%; max-height: 100%;
+    transform-origin: center center; will-change: transform;
+  }
+  .pe-toolbar {
+    background: #1b1b1b; padding: 8px 10px calc(8px + var(--safe-bottom));
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .pe-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  .pe-tool, .pe-width {
+    background: rgba(255,255,255,0.1); border: none; color: #fff;
+    min-width: 42px; height: 38px; border-radius: 8px; font-size: 16px; cursor: pointer;
+  }
+  .pe-tool.active, .pe-width.active { background: var(--accent); }
+  .pe-act {
+    background: rgba(255,255,255,0.1); border: none; color: #fff; height: 38px;
+    padding: 0 12px; border-radius: 8px; font-size: 13px; cursor: pointer;
+  }
+  .pe-color {
+    width: 30px; height: 30px; border-radius: 50%; border: 2px solid transparent;
+    cursor: pointer; padding: 0;
+  }
+  .pe-color.active { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
+  #pe-selbar {
+    position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    display: none; gap: 6px; z-index: 5;
+    background: rgba(0,0,0,0.55); padding: 6px; border-radius: 10px;
+  }
+  #pe-selbar.show { display: flex; }
+  .pe-font {
+    background: rgba(255,255,255,0.1); border: none; color: #fff;
+    height: 34px; padding: 0 14px; border-radius: 8px; font-size: 13px; cursor: pointer;
+  }
+  .pe-font.active { background: var(--accent); }
+  #pe-selbar button {
+    background: rgba(255,255,255,0.15); border: none; color: #fff;
+    height: 36px; padding: 0 12px; border-radius: 8px; font-size: 13px; cursor: pointer;
+  }
+  .pe-size-row { gap: 10px; }
+  .pe-size-label { color: #fff; font-size: 13px; }
+  #pe-size { flex: 1; max-width: 260px; }
+  #pe-size-val { color: #fff; font-size: 13px; min-width: 46px; text-align: right; }
+
+  /* 横画面：閉じる/保存とツールを左右の縦パネルに寄せ、上下の写真スペースを最大化 */
+  @media (orientation: landscape) {
+    #photo-editor { flex-direction: row; }
+    .pe-topbar {
+      flex-direction: column; justify-content: flex-start; gap: 10px;
+      width: auto; padding: calc(8px + var(--safe-top)) 8px 8px;
+    }
+    .pe-topbar .pe-title { display: none; }
+    .pe-topbar button { padding: 10px 12px; }
+    .pe-canvas-wrap { flex: 1; }
+    .pe-toolbar {
+      flex-direction: column; flex-wrap: nowrap; justify-content: flex-start;
+      width: auto; max-width: 156px; gap: 7px; min-height: 0;
+      padding: calc(6px + var(--safe-top)) 8px calc(6px + var(--safe-bottom));
+      overflow-y: auto;
+    }
+    .pe-toolbar .pe-row { width: 140px; justify-content: flex-start; gap: 5px; }
+    .pe-tool, .pe-act { height: 32px; min-width: 36px; }
+    .pe-color { width: 24px; height: 24px; }
+    .pe-font { height: 30px; padding: 0 8px; font-size: 12px; }
+    .pe-size-row { flex-direction: row; flex-wrap: wrap; }
+    .pe-size-label { font-size: 12px; }
+    #pe-size { flex: 1 1 100%; max-width: 140px; }
+  }
+
+  /* Zoom hint */
+  .zoom-hint {
+    position: absolute; bottom: 80px; left: 50%; transform: translateX(-50%);
+    background: rgba(0,0,0,0.6); color: rgba(255,255,255,0.6);
+    font-size: 11px; padding: 4px 10px; border-radius: 20px; pointer-events: none;
+    transition: opacity 0.5s; white-space: nowrap;
+  }
+
+  /* Summary bar */
+  #summary-bar {
+    background: var(--surface2); padding: 8px 16px;
+    display: flex; gap: 12px; flex-shrink: 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+  }
+  .summary-item { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+  .summary-dot { width: 8px; height: 8px; border-radius: 50%; }
+
+  /* 隠しファイル入力：display:none だと一部 iOS Safari で
+     JS の .click() でカメラ/ピッカーが開かないため、画面外に逃がして隠す */
+  .hidden-file-input {
+    position: fixed; top: 0; left: 0; width: 1px; height: 1px;
+    opacity: 0; overflow: hidden; pointer-events: none; z-index: -1;
+  }
+
+  /* 横画面（高さが低い）では上下のUIを薄くして、図面表示を最大化する */
+  @media (orientation: landscape) and (max-height: 560px) {
+    /* 上の3段(ヘッダー・フォルダ・図面タブ)を横1段にまとめる */
+    #topbar {
+      display: flex; flex-direction: row; align-items: center; gap: 6px;
+      overflow-x: auto; scrollbar-width: none;
+      background: var(--surface); border-bottom: 1px solid rgba(233,69,96,0.3);
+    }
+    #topbar::-webkit-scrollbar { display: none; }
+    #topbar > header,
+    #topbar > #folder-tabs,
+    #topbar > #floor-tabs {
+      flex-shrink: 0; border-bottom: none; background: transparent;
+      padding: 3px 6px; overflow: visible;
+    }
+    #topbar > header { flex-shrink: 1; min-width: 0; }
+    header h1 { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .header-btn { display: none; }   /* 図面追加は図面タブの＋でできるので省略 */
+    #build-tag { display: none; }
+    .folder-tab, .floor-tab { padding: 2px 9px; font-size: 11px; }
+
+    /* 件数バーは隠して、図面表示を最大化（約80%）にする */
+    #summary-bar { display: none; }
+    /* 下のツールバーも薄く（約60%）してさらに図面を広げる：アイコンと文字を横並びに */
+    #toolbar { padding: 2px 12px; padding-bottom: calc(2px + var(--safe-bottom)); }
+    .tool-btn { flex-direction: row; padding: 3px 4px; font-size: 9px; gap: 4px; }
+    .tool-btn .icon { font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 横画面ではこの3段(ヘッダー・フォルダ・図面)を1段に折りたたむ -->
+  <div id="topbar">
+    <header>
+      <h1>📐 現場検査 <span id="build-tag" style="font-size:10px; color:var(--text2); font-weight:400">build 1229</span></h1>
+      <button class="header-btn" onclick="showFloorModal()">＋ 図面追加</button>
+    </header>
+
+    <div id="folder-tabs"></div>
+    <div id="floor-tabs"></div>
+  </div>
+
+  <div id="summary-bar">
+    <div class="summary-item"><div class="summary-dot" style="background:var(--accent)"></div><span id="sum-total">0件</span></div>
+    <div class="summary-item"><div class="summary-dot" style="background:var(--ok)"></div><span id="sum-ok">OK: 0</span></div>
+    <div class="summary-item"><div class="summary-dot" style="background:var(--ng)"></div><span id="sum-ng">NG: 0</span></div>
+    <div class="summary-item"><div class="summary-dot" style="background:var(--check)"></div><span id="sum-check">確認: 0</span></div>
+  </div>
+
+  <div id="main">
+    <div id="plan-view">
+      <!-- 図面は canvas に「見えている範囲だけ」高精細で描く（deep-zoom）。
+           plan-img は表示せず、描画元（高解像度ソース）として保持する。 -->
+      <canvas id="plan-canvas"></canvas>
+      <div id="plan-canvas-wrap">
+        <img id="plan-img" src="" alt="図面">
+        <div id="pins-layer"></div>
+      </div>
+      <div class="no-plan" id="no-plan-msg">
+        <div class="no-plan-icon">📋</div>
+        <p>図面がありません</p>
+        <button class="upload-plan-btn" onclick="showFloorModal()">図面を追加する</button>
+        <p style="font-size:12px">画像・PDF をここへドラッグしても追加できます</p>
+      </div>
+      <div class="zoom-hint" id="zoom-hint">ピンチで拡大 / タップでピン追加</div>
+    </div>
+    <div id="list-view"></div>
+  </div>
+
+  <div id="toolbar">
+    <button class="tool-btn" id="btn-pin-mode" onclick="setMode('pin')">
+      <span class="icon">📍</span><span>ピン追加</span>
+    </button>
+    <button class="tool-btn active" id="btn-move-mode" onclick="setMode('move')">
+      <span class="icon">✋</span><span>移動</span>
+    </button>
+    <button class="tool-btn" id="btn-list-mode" onclick="setMode('list')">
+      <span class="icon">📋</span><span>一覧</span>
+    </button>
+    <button class="tool-btn" id="btn-export" onclick="showExportModal()">
+      <span class="icon">📤</span><span>エクスポート</span>
+    </button>
+  </div>
+</div>
+
+<div id="drop-overlay"><div class="drop-box" id="drop-overlay-text">ここに図面をドロップ</div></div>
+
+<!-- Floor Modal -->
+<div class="modal-overlay" id="floor-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">図面を追加</div>
+    <input class="input-field" type="text" id="floor-name-input" placeholder="図面名（例：1F 平面図）">
+    <label style="font-size:13px; color:var(--text2); display:block; margin-bottom:4px">フォルダ</label>
+    <select class="input-field" id="floor-folder-select"></select>
+    <div style="margin-bottom:12px">
+      <input type="file" id="floor-file-input" accept="image/*,application/pdf" class="hidden-file-input" onchange="handleFloorFile(this)">
+      <button class="btn-primary" style="margin-top:0" onclick="document.getElementById('floor-file-input').click()">
+        📁 画像/PDFを選択
+      </button>
+    </div>
+    <div id="floor-preview-wrap" style="display:none; margin-bottom:12px">
+      <img id="floor-preview" style="width:100%; border-radius:8px; max-height:200px; object-fit:contain; background:#111">
+    </div>
+    <button class="btn-primary" onclick="saveFloor()">追加する</button>
+    <button class="btn-danger" onclick="closeModal('floor-modal')">キャンセル</button>
+  </div>
+</div>
+
+<!-- Export / Backup Modal（エクスポートから開く：保存・復元・レポート） -->
+<div class="modal-overlay" id="export-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">エクスポート / 保存</div>
+    <button class="btn-primary" style="margin-top:0" onclick="exportData()">💾 データを保存（バックアップ）</button>
+    <button class="btn-primary" onclick="triggerImport()">📂 データを読み込み（復元）</button>
+    <button class="btn-primary" onclick="openFormSettings()">📄 帳票の設定（種類・検査名・検査者）</button>
+    <button class="btn-primary" onclick="exportForLedger()">🏗 工事写真台帳用に書き出し</button>
+    <button class="btn-primary" onclick="exportReport()">📄 レポート（テキスト）</button>
+    <div style="font-size:12px; color:var(--text2); margin-top:10px; line-height:1.5">
+      「保存」で全データ（図面・ピン・写真・メモ）を1つのファイルに書き出せます。別端末やバックアップから「読み込み」で復元できます。
+    </div>
+    <button class="btn-danger" onclick="closeModal('export-modal')">閉じる</button>
+  </div>
+</div>
+<input type="file" id="import-input" accept="application/json,.json" class="hidden-file-input" onchange="handleImportFile(this)">
+
+<!-- Floor Options Modal（図面の長押しで開く：フォルダ移動・名前変更・削除） -->
+<div class="modal-overlay" id="floor-opt-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">図面の設定</div>
+    <label style="font-size:13px; color:var(--text2); display:block; margin-bottom:4px">図面名</label>
+    <input class="input-field" type="text" id="floor-opt-name" placeholder="図面名">
+    <label style="font-size:13px; color:var(--text2); display:block; margin-bottom:4px">フォルダ</label>
+    <select class="input-field" id="floor-opt-folder"></select>
+    <button class="btn-primary" onclick="saveFloorOptions()">保存</button>
+    <button class="btn-primary" onclick="saveFloorOptions(); openFormSettings()">📄 帳票の設定</button>
+    <button class="btn-danger" onclick="deleteFloorFromOptions()">この図面を削除</button>
+  </div>
+</div>
+
+<!-- 帳票の設定（図面ごと：種類と、全部の写真に共通の欄） -->
+<div class="modal-overlay" id="form-modal" style="z-index:1200">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">📄 帳票の設定</div>
+    <div id="form-modal-body"></div>
+    <button class="btn-primary" onclick="saveFormSettings()">保存</button>
+    <button class="btn-danger" onclick="closeModal('form-modal')">キャンセル</button>
+  </div>
+</div>
+
+<!-- Pin Detail Modal -->
+<div class="modal-overlay" id="pin-modal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="pin-modal-title">📍 ピン #1</div>
+    <div class="status-row">
+      <div class="status-chip ok" id="chip-ok" onclick="setPinStatus('ok')">✅ OK</div>
+      <div class="status-chip ng" id="chip-ng" onclick="setPinStatus('ng')">❌ NG</div>
+      <div class="status-chip check" id="chip-check" onclick="setPinStatus('check')">⚠️ 確認</div>
+    </div>
+    <button class="bt-btn" id="pin-form-btn" style="margin-bottom:8px" onclick="openFormSettings()">📄 帳票</button>
+    <div id="pin-photos" class="pin-photos"></div>
+    <textarea class="memo" id="pin-memo" placeholder="メモを入力..." rows="3"></textarea>
+    <div style="font-size:12px; color:var(--text2); margin-top:6px" id="pin-date"></div>
+    <button class="btn-primary" onclick="savePinDetail()">保存</button>
+    <button class="btn-danger" onclick="deletePin()">このピンを削除</button>
+  </div>
+</div>
+
+<!-- Photo Viewer -->
+<div id="photo-viewer">
+  <button class="close-viewer" onclick="closePhotoViewer()">✕</button>
+  <button class="edit-viewer" onclick="editCurrentPhoto()">✏️ 描き込み</button>
+  <img id="viewer-img" src="" alt="">
+  <div class="viewer-hint">ピンチで拡大 / ダブルタップでリセット</div>
+</div>
+
+<!-- 写真ペイント（注釈）エディタ -->
+<div id="photo-editor">
+  <div class="pe-topbar">
+    <button onclick="closePhotoEditor()">✕ 閉じる</button>
+    <span class="pe-title">写真に描き込み</span>
+    <button class="pe-save" onclick="savePhotoEditor()">保存</button>
+  </div>
+  <div class="pe-canvas-wrap">
+    <div id="pe-selbar">
+      <button onclick="peCopySel()">⧉ 複製</button>
+      <button onclick="peDeleteSel()">🗑 削除</button>
+      <button onclick="peDeselect()">✕ 解除</button>
+    </div>
+    <canvas id="pe-canvas"></canvas>
+  </div>
+  <div class="pe-toolbar">
+    <div class="pe-row" id="pe-tools-row">
+      <button class="pe-tool active" data-tool="pen" title="フリーペン">✏️</button>
+      <button class="pe-tool" data-tool="line" title="直線">／</button>
+      <button class="pe-tool" data-tool="circle" title="正円●（タップで配置）">●</button>
+      <button class="pe-tool" data-tool="arrow" title="矢印">↗</button>
+      <button class="pe-tool" data-tool="text" title="テキスト">T</button>
+      <button class="pe-tool" data-tool="select" title="選択（移動/拡大/回転/複製/削除）">⬚</button>
+      <button class="pe-act" onclick="peUndo()" title="取り消し">↶</button>
+      <button class="pe-act" onclick="peClear()" title="全消去">🗑</button>
+    </div>
+    <div class="pe-row" id="pe-colors"></div>
+    <div class="pe-row pe-size-row">
+      <span class="pe-size-label">サイズ</span>
+      <input type="range" id="pe-size" min="1" max="30" value="8">
+      <span id="pe-size-val">8px</span>
+    </div>
+    <div class="pe-row pe-font-row" id="pe-fonts" style="display:none"></div>
+  </div>
+</div>
+
+<!-- Hidden file input for camera (capture=environment で背面カメラ直起動) -->
+<input type="file" id="camera-input" accept="image/*" capture="environment" class="hidden-file-input" onchange="handleCameraCapture(this)">
+<!-- 画像をインポート：capture を付けない＝カメラでなく Files/ギャラリー/OneDrive から写真を選ぶ。
+     取り込み処理は撮影と同じ（4:3で写真として追加・黒板の共有項目も引き継ぐ）。 -->
+<input type="file" id="photo-import-input" accept="image/*" multiple class="hidden-file-input" onchange="handleCameraCapture(this)">
+<!-- Hidden file input for inserting a drawing / key-plan (豆図).
+     accept を付けない＝写真ピッカーでなく、Files/OneDrive等の「ファイル選択」を開く。
+     取り込めるのは画像とPDF（JS側で判定）。 -->
+<input type="file" id="plan-insert-input" class="hidden-file-input" onchange="handlePlanInsert(this)">
+
+<script>
+// ========== STATE ==========
+let state = {
+  folders: [],           // 図面を整理するフォルダ [{id, name}]
+  floors: [],            // 図面 [{id, name, folderId, imageData, pins, ...}]
+  currentFolderId: null, // 表示中のフォルダ（null = すべて）
+  currentFloorId: null,
+  mode: 'move', // pin | move | list（図面画面はデフォルト移動モード）
+  editingPinId: null,
+  pendingPhotoForPin: null,
+};
+
+let transform = { x: 0, y: 0, scale: 1 };
+let minScale = 0.3; // 図面読み込み時に、初期表示倍率より小さく設定し直す
+let fitScale = 1;   // 図面の初期表示（全体が収まる）倍率。ピンサイズの基準に使う
+let gesture = { active: false, startDist: 0, startScale: 1, startX: 0, startY: 0, startTX: 0, startTY: 0, moved: false, startTime: 0 };
+
+const DB_KEY = 'inspection_app_v3';   // 旧localStorageキー（移行元として読むだけ）
+const IDB_NAME = 'inspection_app';    // IndexedDB データベース名
+const IDB_STORE = 'state';            // オブジェクトストア名
+const IDB_KEY = 'appState';           // アプリ全体の状態を入れるキー
+let _idb = null;                      // 開いたDB接続のキャッシュ
+let _saveError = false;               // 保存エラーのアラート重複防止
+
+// ========== STORAGE (IndexedDB) ==========
+// localStorage（約5〜10MB）は写真・図面で容易に上限を超えるため、
+// 大容量の IndexedDB に保存する。状態は1レコードにまとめて保存する。
+
+function openIDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbGet(key) {
+  const db = _idb || (_idb = await openIDB());
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(IDB_STORE, 'readonly');
+    const req = tx.objectStore(IDB_STORE).get(key);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbSet(key, value) {
+  const db = _idb || (_idb = await openIDB());
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(IDB_STORE, 'readwrite');
+    tx.objectStore(IDB_STORE).put(value, key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+// 実際にIndexedDBへ書き込む（失敗時は例外）
+async function _persist() {
+  await idbSet(IDB_KEY, { folders: state.folders, floors: state.floors });
+}
+
+// アプリから呼ぶ保存。非同期だが呼び出し側は await 不要（バックグラウンド保存）。
+async function save() {
+  try {
+    await _persist();
+    _saveError = false;
+  } catch (e) {
+    if (!_saveError) {
+      _saveError = true;
+      alert('保存に失敗しました: ' + ((e && e.message) ? e.message : e));
+    }
+  }
+}
+
+// 図面の folderId を整える共通処理
+function _normalizeFloors() {
+  state.floors.forEach(f => {
+    if (f.folderId === undefined) f.folderId = null;
+    (f.pins || []).forEach(p => {
+      // 旧形式の写真（文字列のdataURL）を {src, comment} に移行
+      p.photos = (p.photos || []).map(ph =>
+        typeof ph === 'string' ? { src: ph, comment: '' } : ph
+      );
+    });
+  });
+}
+
+async function load() {
+  // 1) まず IndexedDB から読む
+  try {
+    const data = await idbGet(IDB_KEY);
+    if (data) {
+      state.folders = data.folders || [];
+      state.floors = data.floors || [];
+      _normalizeFloors();
+      return;
+    }
+  } catch (e) { /* IndexedDB不可なら次へ */ }
+
+  // 2) IndexedDB が空＝初回。旧 localStorage のデータがあれば移行する。
+  try {
+    const raw = localStorage.getItem(DB_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw);
+    if (Array.isArray(parsed)) {
+      state.floors = parsed; state.folders = [];   // さらに旧い「配列だけ」形式
+    } else {
+      state.folders = parsed.folders || [];
+      state.floors = parsed.floors || [];
+    }
+    _normalizeFloors();
+    // IndexedDB へ移し替え。成功したら localStorage を空けて容量を解放する。
+    try {
+      await _persist();
+      localStorage.removeItem(DB_KEY);
+    } catch (e) {
+      // 移行保存に失敗したら localStorage は消さず残す（データ保全優先）
+    }
+  } catch (e) { /* 壊れたデータは無視 */ }
+}
+
+// ========== INIT ==========
+async function init() {
+  await load();
+  renderFolderTabs();
+  renderFloorTabs();
+  const visible = visibleFloors();
+  if (visible.length > 0) {
+    selectFloor(visible[0].id);
+  } else {
+    showNoPlan();
+  }
+  setMode('move'); // 起動時は移動モード（誤タップでピンを増やさない）
+  setupGestures();
+  setupViewerGestures();
+  setTimeout(() => {
+    document.getElementById('zoom-hint').style.opacity = '0';
+  }, 3000);
+}
+
+// ========== FLOORS ==========
+function showFloorModal() {
+  document.getElementById('floor-name-input').value = '';
+  document.getElementById('floor-preview-wrap').style.display = 'none';
+  document.getElementById('floor-file-input').value = '';
+  // 今見ているフォルダを初期選択に（すべて表示中なら未分類）
+  populateFolderSelect('floor-folder-select', state.currentFolderId);
+  window._pendingFloorDataUrl = null;
+  openModal('floor-modal');
+}
+
+async function handleFloorFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+
+  if (file.type === 'application/pdf') {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      const pdfData = e.target.result;
+      renderPDFToImage(pdfData);
+    };
+    reader.readAsArrayBuffer(file);
+  } else {
+    try {
+      // 図面は拡大して文字を読むので、画質最優先で取り込む（保存先はIndexedDBで大容量）。
+      const dataUrl = await processFloorImageFile(file);
+      window._pendingFloorDataUrl = dataUrl;
+      document.getElementById('floor-preview').src = dataUrl;
+      document.getElementById('floor-preview-wrap').style.display = 'block';
+    } catch (e) {
+      alert('画像の読み込みに失敗しました。別のファイル（JPG/PNG）をお試しください。');
+    }
+  }
+}
+
+// 図面画像を「文字がにじまない」形で取り込む。
+//  - 長辺 8000px 以下：元のまま保存（縮小も再圧縮もしない＝最高精細）。
+//    画像は <img> で表示するため、canvasの約4096px上限の影響を受けない。
+//  - それより大きい（巨大スキャン）：canvas上限を考慮し 4000px へ縮小しPNG保存。
+// JPEGは線や文字の周りに滲み（ブロックノイズ）が出るため、図面には使わない。
+async function processFloorImageFile(file) {
+  const original = await new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = e => res(e.target.result);
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+  const img = await new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = rej;
+    im.src = original;
+  });
+
+  const MAX = 8000; // どんなに大きい画像でも、長辺8000pxまでに収める
+  if (img.naturalWidth <= MAX && img.naturalHeight <= MAX) {
+    return original; // 8000px以下はそのまま（最高画質・無圧縮）
+  }
+  // 8000pxへ縮小（可逆PNG）。端末のcanvas上限で失敗したら段階的に縮めて再試行。
+  return downscaleToDataURL(img, MAX) || original;
+}
+
+// 画像を長辺 longEdge px の dataURL(PNG) にする。
+// 端末のcanvas上限で巨大canvasが失敗する場合に備え、ダメなら縮めて再試行する。
+function downscaleToDataURL(img, longEdge) {
+  const iw = img.naturalWidth, ih = img.naturalHeight;
+  let target = longEdge;
+  for (let i = 0; i < 4; i++) {
+    let w, h;
+    if (iw >= ih) { w = target; h = Math.round(ih * target / iw); }
+    else { h = target; w = Math.round(iw * target / ih); }
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    c.getContext('2d').drawImage(img, 0, 0, w, h);
+    let url = '';
+    try { url = c.toDataURL('image/png'); } catch (e) { url = ''; }
+    if (url && url.length > 2000) return url;     // 成功
+    target = Math.floor(target * 0.6);            // 失敗→縮めて再試行(8000→4800→…)
+  }
+  return null;
+}
+
+function renderPDFToImage(arrayBuffer) {
+  // Use PDF.js via CDN
+  if (typeof pdfjsLib === 'undefined') {
+    const script = document.createElement('script');
+    script.src = 'pdf.min.js';
+    script.onload = function() {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
+      doRenderPDF(arrayBuffer);
+    };
+    document.head.appendChild(script);
+  } else {
+    doRenderPDF(arrayBuffer);
+  }
+}
+
+async function doRenderPDF(arrayBuffer) {
+  try {
+    const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+    const page = await pdf.getPage(1);
+    // canvasの上限(約4096px)内で最大解像度になる倍率を計算（長辺4000px）。
+    // PDFはベクターなので、この範囲なら文字までくっきり描ける。
+    const base = page.getViewport({ scale: 1 });
+    const scale = 4000 / Math.max(base.width, base.height);
+    const viewport = page.getViewport({ scale });
+    const canvas = document.createElement('canvas');
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    const ctx = canvas.getContext('2d');
+    await page.render({ canvasContext: ctx, viewport }).promise;
+    const dataUrl = canvas.toDataURL('image/png');
+    window._pendingFloorDataUrl = dataUrl;
+    document.getElementById('floor-preview').src = dataUrl;
+    document.getElementById('floor-preview-wrap').style.display = 'block';
+  } catch(e) {
+    alert('PDFの読み込みに失敗しました。画像ファイル（JPG/PNG）をお試しください。');
+  }
+}
+
+function saveFloor() {
+  const name = document.getElementById('floor-name-input').value.trim() || '図面 ' + (state.floors.length + 1);
+  if (!window._pendingFloorDataUrl) {
+    alert('図面ファイルを選択してください');
+    return;
+  }
+  const floor = {
+    id: newFloorId(),
+    name,
+    folderId: folderSelectValue('floor-folder-select'),
+    imageData: window._pendingFloorDataUrl,
+    pins: [],
+    createdAt: new Date().toISOString(),
+  };
+  state.floors.push(floor);
+  // 追加先フォルダに表示を合わせて、追加した図面が見えるようにする
+  state.currentFolderId = floor.folderId;
+  save();
+  renderFolderTabs();
+  renderFloorTabs();
+  selectFloor(floor.id);
+  closeModal('floor-modal');
+}
+
+// ========== 図面ファイルのドラッグ&ドロップ（PCブラウザ）==========
+let _lastFloorIdMs = 0;
+function newFloorId() { // 同じミリ秒でも別のidにする
+  let t = Date.now();
+  if (t <= _lastFloorIdMs) t = _lastFloorIdMs + 1;
+  _lastFloorIdMs = t;
+  return 'f_' + t;
+}
+
+let _dropDepth = 0;
+let _dropBusy = false;
+function isFileDrag(e) {
+  const t = e.dataTransfer && e.dataTransfer.types;
+  return !!t && Array.prototype.indexOf.call(t, 'Files') >= 0;
+}
+function isPdfFile(f) { return f.type === 'application/pdf' || (!f.type && /\.pdf$/i.test(f.name)); }
+function isImageFile(f) { return /^image\//.test(f.type); }
+function fileBaseName(f) { return f.name.replace(/\.[^.]*$/, ''); }
+// 'add'＝その場で図面に追加／'preview'＝図面追加の窓のプレビューへ／null＝何もしない
+function dropTargetMode() {
+  const opens = Array.from(document.querySelectorAll('.modal-overlay.open'));
+  if (document.getElementById('photo-viewer').classList.contains('open')) return null;
+  if (document.getElementById('photo-editor').classList.contains('open')) return null;
+  if (opens.length === 1 && opens[0].id === 'floor-modal') return 'preview';
+  if (opens.length > 0) return null;
+  if (state.mode === 'list') return null;
+  return 'add';
+}
+function setDropOverlay(show, text) {
+  const ov = document.getElementById('drop-overlay');
+  ov.classList.toggle('show', !!show);
+  if (text) document.getElementById('drop-overlay-text').textContent = text;
+}
+async function fileToFloorDataUrl(file) {
+  return isPdfFile(file) ? await pdfFileToDataUrl(file) : await processFloorImageFile(file);
+}
+async function handleDroppedFiles(files, mode) {
+  const bad = [];
+  const ok = [];
+  for (const f of files) { (isImageFile(f) || isPdfFile(f) ? ok : bad).push(f); }
+  if (mode === 'preview') {
+    // 窓では先頭の1ファイルだけ使う
+    const f = ok[0];
+    if (f) {
+      _dropBusy = true; setDropOverlay(true, '読み込み中…');
+      try {
+        const dataUrl = await fileToFloorDataUrl(f);
+        window._pendingFloorDataUrl = dataUrl;
+        document.getElementById('floor-preview').src = dataUrl;
+        document.getElementById('floor-preview-wrap').style.display = 'block';
+        const nameInput = document.getElementById('floor-name-input');
+        if (!nameInput.value.trim()) nameInput.value = fileBaseName(f);
+      } catch (e) { bad.push(f); }
+      _dropBusy = false; setDropOverlay(false, 'ここに図面をドロップ');
+    }
+  } else {
+    const folderId = state.currentFolderId;
+    let last = null;
+    _dropBusy = true; setDropOverlay(true, '読み込み中…');
+    for (const f of ok) {
+      try {
+        const dataUrl = await fileToFloorDataUrl(f);
+        const floor = { id: newFloorId(), name: fileBaseName(f), folderId, imageData: dataUrl, pins: [], createdAt: new Date().toISOString() };
+        state.floors.push(floor);
+        last = floor;
+      } catch (e) { bad.push(f); }
+    }
+    _dropBusy = false; setDropOverlay(false, 'ここに図面をドロップ');
+    if (last) {
+      state.currentFolderId = last.folderId;
+      await save();
+      renderFolderTabs();
+      renderFloorTabs();
+      selectFloor(last.id);
+    }
+  }
+  if (bad.length) alert('読めなかったファイル: ' + bad.map(f => f.name).join('、'));
+}
+function setupFloorDrop() {
+  window.addEventListener('dragenter', e => {
+    if (!isFileDrag(e)) return;
+    e.preventDefault();
+    _dropDepth++;
+    if (!_dropBusy && dropTargetMode()) setDropOverlay(true, 'ここに図面をドロップ');
+  });
+  window.addEventListener('dragover', e => {
+    if (!isFileDrag(e)) return;
+    e.preventDefault(); // これが無いとブラウザがファイルを開いてしまう
+    e.dataTransfer.dropEffect = dropTargetMode() ? 'copy' : 'none';
+  });
+  window.addEventListener('dragleave', e => {
+    if (!isFileDrag(e)) return;
+    _dropDepth = Math.max(0, _dropDepth - 1);
+    if (_dropDepth === 0 && !_dropBusy) setDropOverlay(false);
+  });
+  window.addEventListener('drop', e => {
+    if (!isFileDrag(e)) return;
+    e.preventDefault();
+    _dropDepth = 0;
+    const mode = dropTargetMode();
+    if (_dropBusy || !mode) { if (!_dropBusy) setDropOverlay(false); return; }
+    const files = Array.from(e.dataTransfer.files || []);
+    setDropOverlay(false);
+    if (files.length) handleDroppedFiles(files, mode);
+  });
+  window.addEventListener('dragend', () => { _dropDepth = 0; if (!_dropBusy) setDropOverlay(false); });
+}
+setupFloorDrop();
+
+function selectFloor(id) {
+  state.currentFloorId = id;
+  const floor = getFloor(id);
+  renderFloorTabs();
+  if (floor) {
+    loadFloorImage(floor);
+  }
+  if (state.mode === 'list') renderListView();
+  updateSummary();
+}
+
+function getFloor(id) {
+  return state.floors.find(f => f.id === id);
+}
+
+function loadFloorImage(floor) {
+  const img = document.getElementById('plan-img');
+  const noPlan = document.getElementById('no-plan-msg');
+  const wrap = document.getElementById('plan-canvas-wrap');
+
+  img.onload = function() {
+    noPlan.style.display = 'none';
+    const view = document.getElementById('plan-view');
+    const vw = view.offsetWidth, vh = view.offsetHeight;
+    const iw = img.naturalWidth, ih = img.naturalHeight;
+    // 診断用：保存されている図面の実ピクセルサイズをヘッダーに表示
+    const tag = document.getElementById('build-tag');
+    if (tag) tag.textContent = 'build 1229 · ' + iw + '×' + ih + 'px';
+    const scale = Math.min(vw / iw, vh / ih, 1);
+    fitScale = scale; // この倍率＝図面全体表示。ピンサイズの基準
+    // 初期表示倍率より小さく縮小できるようにする（最小は初期倍率の0.6倍まで）
+    minScale = Math.min(0.3, scale * 0.6);
+    transform = {
+      x: (vw - iw * scale) / 2,
+      y: (vh - ih * scale) / 2,
+      scale
+    };
+    applyTransform();
+    renderPins();
+  };
+  img.src = floor.imageData;
+  noPlan.style.display = 'none';
+}
+
+function showNoPlan() {
+  document.getElementById('no-plan-msg').style.display = 'flex';
+  document.getElementById('plan-img').src = '';
+  document.getElementById('pins-layer').innerHTML = '';
+  const canvas = document.getElementById('plan-canvas');
+  if (canvas) {
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+}
+
+function renderFloorTabs() {
+  const tabs = document.getElementById('floor-tabs');
+  tabs.innerHTML = '';
+  visibleFloors().forEach(f => {
+    const tab = document.createElement('div');
+    tab.className = 'floor-tab' + (f.id === state.currentFloorId ? ' active' : '');
+    tab.textContent = f.name;
+    tab.onclick = () => selectFloor(f.id);
+    // 長押しで「図面の設定（フォルダ移動・名前変更・削除）」を開く
+    attachLongPress(tab, () => floorOptions(f.id));
+    tabs.appendChild(tab);
+  });
+  const addBtn = document.createElement('div');
+  addBtn.className = 'floor-tab add-btn';
+  addBtn.textContent = '＋ 図面追加';
+  addBtn.onclick = showFloorModal;
+  tabs.appendChild(addBtn);
+}
+
+// 現在のフォルダで表示すべき図面（null=すべて）
+function visibleFloors() {
+  if (state.currentFolderId === null) return state.floors;
+  return state.floors.filter(f => f.folderId === state.currentFolderId);
+}
+
+// ========== FOLDERS ==========
+function renderFolderTabs() {
+  const bar = document.getElementById('folder-tabs');
+  bar.innerHTML = '';
+
+  const allTab = document.createElement('div');
+  allTab.className = 'folder-tab' + (state.currentFolderId === null ? ' active' : '');
+  allTab.textContent = '📁 すべて';
+  allTab.onclick = () => selectFolder(null);
+  bar.appendChild(allTab);
+
+  state.folders.forEach(folder => {
+    const t = document.createElement('div');
+    t.className = 'folder-tab' + (folder.id === state.currentFolderId ? ' active' : '');
+    t.textContent = '📁 ' + folder.name;
+    t.onclick = () => selectFolder(folder.id);
+    // 長押しでフォルダ名変更／削除
+    attachLongPress(t, () => folderOptions(folder.id));
+    bar.appendChild(t);
+  });
+
+  const addBtn = document.createElement('div');
+  addBtn.className = 'folder-tab add-btn';
+  addBtn.textContent = '＋ フォルダ';
+  addBtn.onclick = addFolder;
+  bar.appendChild(addBtn);
+}
+
+function selectFolder(id) {
+  state.currentFolderId = id;
+  renderFolderTabs();
+  renderFloorTabs();
+  const visible = visibleFloors();
+  if (visible.length > 0) {
+    selectFloor(visible[0].id);
+  } else {
+    state.currentFloorId = null;
+    showNoPlan();
+    updateSummary();
+  }
+}
+
+function addFolder() {
+  const name = prompt('フォルダ名を入力（例：A棟 / 1階）');
+  if (!name || !name.trim()) return;
+  const folder = { id: 'fd_' + Date.now(), name: name.trim() };
+  state.folders.push(folder);
+  save();
+  selectFolder(folder.id);
+}
+
+function folderOptions(id) {
+  const folder = state.folders.find(f => f.id === id);
+  if (!folder) return;
+  // 空欄で確定すると削除（中の図面は未分類に戻すだけで消えない）
+  const res = prompt(`フォルダ「${folder.name}」の名前を変更\n（空欄にして OK すると、このフォルダを削除）`, folder.name);
+  if (res === null) return;
+  if (res.trim() === '') {
+    if (!confirm(`フォルダ「${folder.name}」を削除しますか？\n中の図面は「未分類」に戻ります（図面自体は消えません）。`)) return;
+    state.floors.forEach(f => { if (f.folderId === id) f.folderId = null; });
+    state.folders = state.folders.filter(f => f.id !== id);
+    if (state.currentFolderId === id) state.currentFolderId = null;
+    save();
+    selectFolder(state.currentFolderId);
+  } else {
+    folder.name = res.trim();
+    save();
+    renderFolderTabs();
+  }
+}
+
+// フォルダ選択 <select> を作る共通処理（未分類＋全フォルダ）
+function populateFolderSelect(selectId, selectedFolderId) {
+  const sel = document.getElementById(selectId);
+  sel.innerHTML = '';
+  const none = document.createElement('option');
+  none.value = '';
+  none.textContent = '未分類';
+  sel.appendChild(none);
+  state.folders.forEach(folder => {
+    const o = document.createElement('option');
+    o.value = folder.id;
+    o.textContent = folder.name;
+    sel.appendChild(o);
+  });
+  sel.value = selectedFolderId || '';
+}
+function folderSelectValue(selectId) {
+  const v = document.getElementById(selectId).value;
+  return v === '' ? null : v;
+}
+
+// ========== FLOOR OPTIONS（図面の設定モーダル）==========
+let _editingFloorId = null;
+function floorOptions(id) {
+  const floor = getFloor(id);
+  if (!floor) return;
+  _editingFloorId = id;
+  document.getElementById('floor-opt-name').value = floor.name;
+  populateFolderSelect('floor-opt-folder', floor.folderId);
+  openModal('floor-opt-modal');
+}
+function saveFloorOptions() {
+  const floor = getFloor(_editingFloorId);
+  if (!floor) return;
+  const name = document.getElementById('floor-opt-name').value.trim();
+  if (name) floor.name = name;
+  floor.folderId = folderSelectValue('floor-opt-folder');
+  save();
+  closeModal('floor-opt-modal');
+  // 移動先が今のフォルダ表示外なら、移動先フォルダに切り替えて見失わないように
+  state.currentFolderId = floor.folderId;
+  renderFolderTabs();
+  renderFloorTabs();
+  selectFloor(floor.id);
+}
+function deleteFloorFromOptions() {
+  closeModal('floor-opt-modal');
+  confirmDeleteFloor(_editingFloorId);
+}
+
+// 要素に「長押し」を割り当てる（タッチ＝600ms / PCは右クリックでも可）。
+// onlongpress というDOMイベントは存在しないため、タイマーで自前実装する。
+function attachLongPress(el, cb) {
+  let timer = null;
+  let fired = false;
+  const start = () => {
+    fired = false;
+    timer = setTimeout(() => { timer = null; fired = true; cb(); }, 600);
+  };
+  const cancel = () => { if (timer) { clearTimeout(timer); timer = null; } };
+  el.addEventListener('touchstart', start, { passive: true });
+  el.addEventListener('touchmove', cancel, { passive: true });
+  el.addEventListener('touchend', cancel);
+  el.addEventListener('touchcancel', cancel);
+  // 長押しが発動した直後の click（＝選択）を打ち消す
+  el.addEventListener('click', (e) => {
+    if (fired) { e.stopPropagation(); e.preventDefault(); fired = false; }
+  }, true);
+  // PC向けフォールバック：右クリックでも削除確認
+  el.addEventListener('contextmenu', (e) => { e.preventDefault(); cb(); });
+}
+
+function confirmDeleteFloor(id) {
+  const floor = getFloor(id);
+  if (!floor) return;
+  if (!confirm(`図面「${floor.name}」を削除しますか？\nこの図面のピン・写真もすべて消えます。`)) return;
+
+  state.floors = state.floors.filter(f => f.id !== id);
+  save();
+
+  renderFolderTabs();
+  renderFloorTabs();
+  // 削除したのが表示中の図面なら、同じフォルダ内の別の図面へ切り替える
+  if (state.currentFloorId === id) {
+    const visible = visibleFloors();
+    if (visible.length > 0) {
+      selectFloor(visible[0].id);
+    } else {
+      state.currentFloorId = null;
+      showNoPlan();
+      updateSummary();
+    }
+  }
+}
+
+// ========== PINS ==========
+function createPin(xPct, yPct) {
+  const floor = getFloor(state.currentFloorId);
+  if (!floor) return;
+  const pin = {
+    id: 'p_' + Date.now(),
+    x: xPct, y: yPct,
+    status: 'none',
+    photos: [],
+    memo: '',
+    createdAt: new Date().toISOString(),
+    num: floor.pins.length + 1,
+  };
+  floor.pins.push(pin);
+  save();
+  renderPins();
+  updateSummary();
+  // Auto-open detail
+  openPinDetail(pin.id);
+}
+
+function renderPins() {
+  const floor = getFloor(state.currentFloorId);
+  if (!floor) return;
+  const layer = document.getElementById('pins-layer');
+  const img = document.getElementById('plan-img');
+  layer.innerHTML = '';
+  layer.style.position = 'absolute';
+  layer.style.left = '0'; layer.style.top = '0';
+  layer.style.width = img.naturalWidth + 'px';
+  layer.style.height = img.naturalHeight + 'px';
+
+  floor.pins.forEach(pin => {
+    const el = document.createElement('div');
+    el.className = 'pin status-' + pin.status;
+    el.style.left = (pin.x * img.naturalWidth) + 'px';
+    el.style.top = (pin.y * img.naturalHeight) + 'px';
+    el.innerHTML = `
+      <svg viewBox="0 0 32 40" xmlns="http://www.w3.org/2000/svg">
+        <path class="pin-fill" d="M16 0C9.4 0 4 5.4 4 12c0 9 12 28 12 28S28 21 28 12C28 5.4 22.6 0 16 0z"/>
+        <circle cx="16" cy="12" r="6" fill="rgba(0,0,0,0.25)"/>
+      </svg>
+      <div class="pin-num">${pin.num}</div>
+    `;
+    el.addEventListener('click', e => { e.stopPropagation(); openPinDetail(pin.id); });
+    layer.appendChild(el);
+  });
+  updatePinSizes(); // 現在のズームに合わせてピンの大きさを反映
+}
+
+// 図面の倍率に応じてピンの「画面上の大きさ」を調整する。
+// 縮小(scale小)→ピン大きく、拡大(scale大)→ピン小さく。先端を軸に逆スケール。
+// ピンの「画面上の大きさ(px)」を倍率に応じて決める。
+//   全体表示(fit)         → 40px（最大）
+//   そこから拡大していく   → だんだん小さく
+//   全体の4倍ズーム以降    → 20px（最小）で固定（どれだけ拡大しても20px）
+const PIN_MIN = 33, PIN_MAX = 33, PIN_CSS = 32; // 一定サイズ（33px固定）
+function pinScreenSize() {
+  const s = transform.scale || fitScale || 1;
+  const ratio = fitScale ? (s / fitScale) : 1;          // 1=全体表示, 2=2倍ズーム…
+  const t = Math.min(1, Math.max(0, (ratio - 1) / 3));  // ratio 1→4 を 0→1 に
+  return PIN_MAX - t * (PIN_MAX - PIN_MIN);              // 40→20px
+}
+function updatePinSizes() {
+  const s = transform.scale || fitScale || 1;
+  const screen = pinScreenSize();
+  const k = screen / (PIN_CSS * s); // ラッパーのscaleを打ち消し、画面上で screen px にする
+  document.querySelectorAll('#pins-layer .pin').forEach(el => {
+    el.style.transform = 'translate(-50%, -100%) scale(' + k + ')';
+  });
+}
+
+// ========== PIN DETAIL ==========
+let _editingPin = null;
+
+function openPinDetail(pinId) {
+  const floor = getFloor(state.currentFloorId);
+  if (!floor) return;
+  _editingPin = floor.pins.find(p => p.id === pinId);
+  if (!_editingPin) return;
+
+  document.getElementById('pin-modal-title').textContent = '📍 ピン #' + _editingPin.num;
+  document.getElementById('pin-memo').value = _editingPin.memo || '';
+
+  const d = new Date(_editingPin.createdAt);
+  document.getElementById('pin-date').textContent = '作成: ' + d.toLocaleDateString('ja-JP') + ' ' + d.toLocaleTimeString('ja-JP', {hour:'2-digit',minute:'2-digit'});
+
+  updateStatusChips(_editingPin.status);
+  renderPinPhotos(_editingPin);
+  openModal('pin-modal');
+}
+
+function updateStatusChips(status) {
+  ['ok','ng','check'].forEach(s => {
+    const chip = document.getElementById('chip-' + s);
+    chip.className = 'status-chip ' + s + (status === s ? ' selected-' + s : '');
+  });
+}
+
+function setPinStatus(status) {
+  if (!_editingPin) return;
+  _editingPin.status = status;
+  updateStatusChips(status);
+}
+
+// 写真コメントを「ラベル＋内容」の2列表として構築（行追加・削除可）。
+// データは photo.rows = [[label,value], ...]。旧 photo.comment(文字列)は自動移行。
+function buildCommentTable(photo, onSave) {
+  if (!Array.isArray(photo.rows)) {
+    photo.rows = (photo.comment && photo.comment.trim()) ? [['', photo.comment]] : [['', '']];
+  }
+  const wrap = document.createElement('div');
+  wrap.className = 'photo-comment-table';
+  const body = document.createElement('div');
+  wrap.appendChild(body);
+
+  function makeCell(pair, idx, ph) {
+    const c = document.createElement('div');
+    c.className = 'pct-cell ' + (idx === 0 ? 'pct-label' : 'pct-value');
+    c.contentEditable = 'true';
+    c.dataset.ph = ph;
+    c.textContent = pair[idx] || '';
+    c.addEventListener('input', () => { pair[idx] = c.textContent; });
+    c.addEventListener('blur', () => { onSave(); });
+    return c;
+  }
+  function addRowEl(pair) {
+    const r = document.createElement('div');
+    r.className = 'pct-row';
+    r.appendChild(makeCell(pair, 0, '項目'));
+    r.appendChild(makeCell(pair, 1, '内容'));
+    const del = document.createElement('button');
+    del.className = 'pct-del'; del.textContent = '✕'; del.title = 'この行を削除';
+    del.addEventListener('click', () => {
+      const idx = photo.rows.indexOf(pair);
+      if (idx >= 0) photo.rows.splice(idx, 1);
+      r.remove();
+      if (photo.rows.length === 0) { const np = ['', '']; photo.rows.push(np); addRowEl(np); }
+      onSave();
+    });
+    r.appendChild(del);
+    body.appendChild(r);
+  }
+  photo.rows.forEach(p => addRowEl(p));
+
+  const add = document.createElement('button');
+  add.className = 'pct-add'; add.textContent = '＋ 行を追加';
+  add.addEventListener('click', () => {
+    const pair = ['', ''];
+    photo.rows.push(pair);
+    addRowEl(pair);
+    onSave();
+  });
+  wrap.appendChild(add);
+  return wrap;
+}
+
+// ===== 帳票の欄（耐火被覆・合成耐火／耐火被覆断熱） =====
+// 図面: floor.form = { type, name 検査名, place 場所, date 検査日, insp 検査者, co 協力会社, finding 指摘が無い時の指摘事項, allOk 合否をすべて「合」 }
+// 写真: photo.form = { date, insp, item 検査項目, part 部位, slurry, look 見掛り/見隠れ, plan 計画値, actual 実測値, finding, co, note 備考 }
+// 計画値の表は [部位, [[下の階, 上の階, 計画値], …]]。階は地下4階＝-4、塔屋・屋上＝41。
+const FORM_TYPES = {
+  taika: {
+    name: '耐火被覆・合成耐火',
+    items: ['受入検査', '素地面処理', '準備工事', 'ロックウール吹付', '吹付表面押え', '厚さ確認ピン植込み', 'かさ比重測定', '外観検査'],
+    parts: [],
+    looks: ['見掛り', '見隠れ'],
+    notes: ['吹付厚さ確認', 'かさ比重サンプル抜取り状況', 'かさ比重サンプル抜取り後実測', 'かさ比重サンプル抜取り後補修状況',
+      '吹付前状況', 'ロックウール吹付状況確認', 'ピン植込確認', '太平洋マテリアル\nロックウール', '普通ポルトランドセメント'],
+  },
+  dannetsu: {
+    name: '耐火被覆断熱',
+    items: ['受入検査', '下地処理', '吹付前確認', '断熱厚さ', 'スラブ下の幅', '連続性', 'パックスフレイム', 'スラリー掛け', '外観検査'],
+    parts: [],
+    looks: null,
+    notes: ['吹付厚さ確認', '吹付前状況', '下地確認', 'ヘルパーロック取付確認', '吹付状況確認', 'スラブ下の幅確認', '補修状況'],
+  },
+};
+const FORM_INSP = [];
+const FORM_CO = [];
+// 検査者・協力会社・計画値の表は公開しない。端末で「帳票設定.json」を1回読み込んで使う
+const FORM_CONF_KEY = 'inspection_form_conf_v1';
+function applyFormConf(c) {
+  if (!c || c.kind !== 'genba-kensa-form' || !c.parts) return false;
+  const strs = a => (Array.isArray(a) ? a : []).filter(v => typeof v === 'string');
+  const parts = {};
+  for (const k of Object.keys(FORM_TYPES)) {
+    const p = c.parts[k];
+    if (!Array.isArray(p) || !p.every(r => Array.isArray(r) && typeof r[0] === 'string' && Array.isArray(r[1]) && r[1].every(q => Array.isArray(q) && q.length === 3))) return false;
+    parts[k] = p;
+  }
+  for (const k of Object.keys(parts)) FORM_TYPES[k].parts = parts[k];
+  FORM_INSP.splice(0, FORM_INSP.length, ...strs(c.insp));
+  FORM_CO.splice(0, FORM_CO.length, ...strs(c.co));
+  return true;
+}
+try { applyFormConf(JSON.parse(localStorage.getItem(FORM_CONF_KEY))); } catch (_) {}
+function formConfRow() {
+  const box = document.createElement('div'); box.style.cssText = 'margin-top:14px;font-size:13px';
+  const done = FORM_TYPES.taika.parts.length > 0;
+  const t = document.createElement('div'); t.style.marginBottom = '6px';
+  t.textContent = done ? '帳票設定：読み込み済み' : '帳票設定がまだです。部位・計画値・検査者の選択肢を出すには「帳票設定.json」を読み込んでください。';
+  const i = document.createElement('input'); i.type = 'file'; i.id = 'form-conf-input'; i.style.display = 'none';
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'pct-add'; b.textContent = done ? '📥 帳票設定を読み直す' : '📥 帳票設定を読み込む';
+  b.addEventListener('click', () => i.click());
+  i.addEventListener('change', async () => {
+    const f = i.files[0]; if (!f) return;
+    try {
+      const c = JSON.parse(await f.text());
+      if (!applyFormConf(c)) throw 0;
+      localStorage.setItem(FORM_CONF_KEY, JSON.stringify(c));
+    } catch (_) { alert('読み込めませんでした。「帳票設定.json」を選んでください。'); return; }
+    renderFormSettings();
+  });
+  box.appendChild(t); box.appendChild(b); box.appendChild(i);
+  return box;
+}
+const FORM_SLURRY = 'スラリー吹付 1回';
+// 同じピンのほかの写真へも写す欄（写す先が空か、直す前の値と同じ時だけ）。検査項目は空の写真だけ
+const FORM_SHARED = ['insp', 'part', 'slurry', 'look', 'plan', 'co'];
+
+function floorForm(floor) { return (floor && floor.form && FORM_TYPES[floor.form.type]) ? floor.form : null; }
+function floorOfPin(pin) { return state.floors.find(f => (f.pins || []).indexOf(pin) >= 0) || null; }
+function _todayYmd(ms) { const d = ms ? new Date(ms) : new Date(); return d.getFullYear() + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + String(d.getDate()).padStart(2, '0'); }
+function _dateNoPad(s) { const m = String(s || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/); return m ? m[1] + '/' + Number(m[2]) + '/' + Number(m[3]) : ''; }
+function _toHalf(s) { return String(s || '').replace(/[Ａ-Ｚａ-ｚ０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)); }
+// 図面名・場所から階を読む（'12階_南'→'12階'）。無ければ ''
+function _floorLabel(name) {
+  const m = _toHalf(name).match(/(地下|B|M)?\s*(\d+)\s*(?:階|FL?(?![A-Za-z]))/i);
+  return m ? (m[1] ? (/^m$/i.test(m[1]) ? 'M' : '地下') : '') + m[2] + '階' : '';
+}
+function _floorNo(label) {
+  const m = _floorLabel(label).match(/^(地下|M)?(\d+)階$/);
+  return m ? (m[1] === '地下' ? -Number(m[2]) : Number(m[2])) : null;
+}
+function defaultFloorForm(floor) {
+  return { type: '', name: String(floor.name || '').replace(/_/g, ' '), place: _floorLabel(floor.name) || floor.name || '', date: _todayYmd(), insp: '', co: '', finding: 'ー', allOk: false };
+}
+// 写真の帳票の欄。まだ無い写真（帳票を選ぶ前に撮った物）は共通の欄・黒板の日付・コメントから作る
+function photoForm(floor, photo) {
+  if (!photo.form) {
+    const ff = floorForm(floor);
+    photo.form = { date: (photo.board && boardDateValue(getBoard(photo))) || ff.date || '', insp: ff.insp || '', item: '', part: '', slurry: '', look: '', plan: '',
+      actual: '', finding: ff.finding || '', co: ff.co || '', note: _ikkatsuPhotoMemo(photo) };
+  }
+  return photo.form;
+}
+function startPhotoForm(floor, pin, np, file) {
+  np.boardOn = false;
+  const f = photoForm(floor, np);
+  const prev = pin.photos.filter(p => p !== np && p.kind !== 'plan').pop();
+  if (prev) { const o = photoForm(floor, prev); FORM_SHARED.concat('item').forEach(k => { f[k] = o[k]; }); }
+  f.date = _todayYmd(file && file.lastModified); // 撮影なら今日、取込ならファイルの日付
+}
+// 部位の欄の文
+function formPartText(f) { return [f.part, f.slurry, f.plan, f.look].filter(v => String(v || '').trim()).join('　'); }
+// 備考の欄の文。実測値があれば計画値と並べる
+function formNoteText(f) {
+  const out = [];
+  if (String(f.note || '').trim()) out.push(String(f.note).trim());
+  if (String(f.actual || '').trim()) {
+    const m = _toHalf(f.plan).match(/^(.*?)\s*t(\d+)/);
+    if (m) out.push((/^\d+h$/.test(m[1].trim()) ? f.part + m[1].trim() : m[1].trim() + ' ') + 't=' + m[2] + 'mm以上');
+    out.push('実測' + String(f.actual).trim() + 'mm');
+  }
+  return out.join('\n');
+}
+function _firstFormPhoto(pin) { return (pin.photos || []).find(p => p.kind !== 'plan') || null; }
+function formOutput(floor, pin, photo) {
+  const isPlan = photo.kind === 'plan', src = isPlan ? _firstFormPhoto(pin) : photo;
+  const ff = floorForm(floor);
+  const f = src ? photoForm(floor, src) : { date: ff.date, insp: ff.insp, co: ff.co, finding: ff.finding };
+  let note = isPlan ? '' : formNoteText(f);
+  if (!note && !isPlan && pin.status !== 'ng') note = String(pin.memo || ''); // 備考が空ならピンのメモ（NG のメモは指摘事項へ）
+  return { place: ff.place || '', date: _dateNoPad(f.date), insp: f.insp || '', item: isPlan ? '' : (f.item || ''),
+    part: formPartText(f), finding: f.finding || '', co: f.co || '', note };
+}
+// 検査表の指摘事項の行（ピンごと）
+function pinFormRow(floor, pin) {
+  const ff = floorForm(floor);
+  const fs = (pin.photos || []).filter(p => p.kind !== 'plan').map(p => photoForm(floor, p));
+  const real = fs.map(f => String(f.finding || '').trim()).find(v => v && v !== 'ー');
+  return { insp: fs.length ? (fs[0].insp || '') : (ff.insp || ''), finding: real || (fs.length ? (fs[0].finding || '') : (ff.finding || '')) };
+}
+// 今までに使った値（「その他」で入れた物もプルダウンに出す）
+function _usedFormValues(type, key) {
+  const r = [];
+  state.floors.forEach(fl => {
+    if (!floorForm(fl) || (type && fl.form.type !== type)) return;
+    r.push(fl.form[key]);
+    (fl.pins || []).forEach(p => (p.photos || []).forEach(ph => { if (ph.form) r.push(ph.form[key]); }));
+  });
+  return r.filter(v => String(v || '').trim());
+}
+const _uniq = a => a.filter((v, i) => a.indexOf(v) === i);
+// 計画値の選択肢。その部位・その階の値を先に出す
+function planGroups(type, part, floorNo) {
+  const def = FORM_TYPES[type].parts.find(p => p[0] === part);
+  const all = _uniq((def ? def[1] : [].concat(...FORM_TYPES[type].parts.map(p => p[1]))).map(r => r[2]));
+  if (!def || floorNo === null) return [['計画値', all]];
+  const here = _uniq(def[1].filter(r => floorNo >= r[0] && floorNo <= r[1]).map(r => r[2]));
+  return [['この階', here], ['ほかの階', all.filter(v => here.indexOf(v) < 0)]].filter(g => g[1].length);
+}
+// プルダウン。groups = [[見出し, [値…]], …]。一覧に無い値は「その他（入力）」で入れる
+function formSelect(value, groups, blank, onPick, title) {
+  const sel = document.createElement('select');
+  sel.dataset.ff = title;
+  const add = (par, v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; par.appendChild(o); };
+  add(sel, '', blank);
+  const known = [].concat(...groups.map(g => g[1]));
+  groups.forEach(([name, vals]) => {
+    let par = sel;
+    if (groups.length > 1) { par = document.createElement('optgroup'); par.label = name; sel.appendChild(par); }
+    vals.forEach(v => add(par, v, v));
+  });
+  if (value && known.indexOf(value) < 0) add(sel, value, value);
+  add(sel, '__other__', 'その他（入力）…');
+  sel.value = value || '';
+  sel.addEventListener('change', () => {
+    if (sel.value === '__other__') {
+      const v = prompt(title + 'を入力', value || '');
+      if (v === null || !v.trim()) { sel.value = value || ''; return; }
+      onPick(v.trim());
+    } else onPick(sel.value);
+  });
+  return sel;
+}
+function _ffRow(label, ...els) {
+  const r = document.createElement('div'); r.className = 'ff-row';
+  const l = document.createElement('div'); l.className = 'ff-lab'; l.textContent = label;
+  const v = document.createElement('div'); v.className = 'ff-val';
+  els.forEach(e => v.appendChild(e));
+  r.appendChild(l); r.appendChild(v);
+  return r;
+}
+function _ffInput(type, value, title, onInput) {
+  const i = document.createElement(type === 'textarea' ? 'textarea' : 'input');
+  if (type !== 'textarea') i.type = type;
+  i.dataset.ff = title; i.value = value || '';
+  i.addEventListener('input', () => onInput(i.value));
+  return i;
+}
+function buildFormPanel(photo, pin) {
+  const floor = floorOfPin(pin), ff = floorForm(floor), def = FORM_TYPES[ff.type], f = photoForm(floor, photo);
+  const box = document.createElement('div'); box.className = 'form-panel';
+  const out = document.createElement('div'); out.className = 'ff-out';
+  const showOut = () => { out.textContent = '帳票の部位：' + (formPartText(f) || '（空）') + '\n帳票の備考：' + (formNoteText(f) || '（空）'); };
+  // 選んだら同じピンの写真へも写して描き直す
+  const pick = (key, v) => {
+    const old = f[key] || '';
+    f[key] = v;
+    pin.photos.forEach(p => {
+      if (p === photo || p.kind === 'plan') return;
+      const o = photoForm(floor, p), cur = o[key] || '';
+      if (FORM_SHARED.indexOf(key) >= 0 ? (!cur || cur === old) : (key === 'item' && !cur)) o[key] = v;
+    });
+    save();
+    const m = document.querySelector('#pin-modal .modal'), y = m ? m.scrollTop : 0;
+    renderPinPhotos(pin);
+    if (m) m.scrollTop = y;
+  };
+  const typed = key => v => { f[key] = v; showOut(); };
+  const S = (key, title, list, blank) => formSelect(f[key], [['', _uniq(list.concat(_usedFormValues(ff.type, key)))]], blank || '選ぶ', v => pick(key, v), title);
+  const date = _ffInput('date', _toISODate(f.date), '検査日', v => { f.date = _fromISODate(v); });
+  box.appendChild(_ffRow('検査項目', S('item', '検査項目', def.items)));
+  box.appendChild(_ffRow('部位', S('part', '部位', def.parts.map(p => p[0])),
+    ...(def.looks ? [S('look', '見え方', def.looks, '見掛り/見隠れ')] : []),
+    formSelect(f.slurry, [['', [FORM_SLURRY]]], 'スラリーなし', v => pick('slurry', v), 'スラリー')));
+  box.appendChild(_ffRow('計画値', formSelect(f.plan, planGroups(ff.type, f.part, _floorNo(ff.place)), '選ぶ', v => pick('plan', v), '計画値')));
+  const act = _ffInput('text', f.actual, '実測値', typed('actual')); act.inputMode = 'decimal';
+  const unit = document.createElement('span'); unit.className = 'ff-unit'; unit.textContent = 'mm';
+  box.appendChild(_ffRow('実測値', act, unit));
+  const note = _ffInput('textarea', f.note, '備考', typed('note')); note.placeholder = 'コメントを入力';
+  const tpl = document.createElement('select'); tpl.dataset.ff = '定型文';
+  [''].concat(def.notes).forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = v ? v.replace('\n', ' ') : '定型文から入れる'; tpl.appendChild(o); });
+  tpl.addEventListener('change', () => {
+    if (!tpl.value) return;
+    f.note = note.value.trim() ? note.value.replace(/\s+$/, '') + '\n' + tpl.value : tpl.value;
+    note.value = f.note; tpl.value = ''; showOut(); save();
+  });
+  box.appendChild(_ffRow('備考', note, tpl));
+  box.appendChild(_ffRow('指摘事項', _ffInput('text', f.finding, '指摘事項', typed('finding'))));
+  box.appendChild(_ffRow('検査日', date));
+  box.appendChild(_ffRow('検査者', S('insp', '検査者', FORM_INSP)));
+  box.appendChild(_ffRow('協力会社', S('co', '協力会社', FORM_CO)));
+  box.appendChild(out);
+  box.addEventListener('focusout', e => { if (e.target.matches('input, textarea')) save(); });
+  showOut();
+  return box;
+}
+// ----- 帳票の設定の窓 -----
+let _formDraft = null, _formFloor = null;
+function openFormSettings() {
+  _formFloor = getFloor(state.currentFloorId);
+  if (!_formFloor) { alert('図面がありません'); return; }
+  _formDraft = Object.assign(defaultFloorForm(_formFloor), _formFloor.form || {});
+  renderFormSettings();
+  openModal('form-modal');
+}
+function renderFormSettings() {
+  const body = document.getElementById('form-modal-body'), d = _formDraft;
+  setTimeout(() => { const o = document.getElementById('form-conf-input'); if (o) o.parentNode.remove(); body.appendChild(formConfRow()); }, 0);
+  body.innerHTML = '';
+  const box = document.createElement('div'); box.className = 'form-panel';
+  const kind = document.createElement('select'); kind.dataset.ff = '帳票の種類';
+  [['', '帳票なし（黒板の写真台帳）']].concat(Object.keys(FORM_TYPES).map(k => [k, FORM_TYPES[k].name])).forEach(([v, t]) => {
+    const o = document.createElement('option'); o.value = v; o.textContent = t; kind.appendChild(o);
+  });
+  kind.value = d.type || '';
+  kind.addEventListener('change', () => { d.type = kind.value; renderFormSettings(); });
+  box.appendChild(_ffRow('種類', kind));
+  if (d.type) {
+    const S = (key, title, list) => formSelect(d[key], [['', _uniq(list.concat(_usedFormValues('', key)))]], '選ぶ', v => { d[key] = v; renderFormSettings(); }, title);
+    box.appendChild(_ffRow('検査名', _ffInput('text', d.name, '検査名', v => { d.name = v; })));
+    box.appendChild(_ffRow('場所', _ffInput('text', d.place, '場所', v => { d.place = v; })));
+    box.appendChild(_ffRow('検査日', _ffInput('date', _toISODate(d.date), '検査日', v => { d.date = _fromISODate(v); })));
+    box.appendChild(_ffRow('検査者', S('insp', '検査者', FORM_INSP)));
+    box.appendChild(_ffRow('協力会社', S('co', '協力会社', FORM_CO)));
+    box.appendChild(_ffRow('指摘なし', _ffInput('text', d.finding, '指摘が無い時の指摘事項', v => { d.finding = v; })));
+  }
+  body.appendChild(box);
+  if (d.type) {
+    const l = document.createElement('label'); l.className = 'ff-check';
+    const c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!d.allOk; c.dataset.ff = '合否';
+    c.addEventListener('change', () => { d.allOk = c.checked; });
+    l.appendChild(c); l.appendChild(document.createTextNode('検査表の合否をすべて「合」で出す'));
+    body.appendChild(l);
+  }
+}
+function saveFormSettings() {
+  const floor = _formFloor, old = floorForm(floor), d = _formDraft;
+  if (!d) return;
+  if (d.type) {
+    // 前の共通の値のままの写真と空の写真へ、新しい共通の値を入れる（写真ごとに直した物は残す）
+    (floor.pins || []).forEach(p => (p.photos || []).forEach(ph => {
+      if (!ph.form) return;
+      ['insp', 'co', 'finding'].forEach(k => { const cur = ph.form[k] || ''; if (!cur || (old && cur === (old[k] || ''))) ph.form[k] = d[k]; });
+    }));
+  }
+  floor.form = d;
+  save();
+  closeModal('form-modal');
+  if (_editingPin && document.getElementById('pin-modal').classList.contains('open')) renderPinPhotos(_editingPin);
+}
+
+// ===== 工事黒板：構造化テンプレート方式 =====
+// 黒板 = { rows: [ [cell, cell, ...], ... ] }
+// セル = { t:'label'|'value'|'multi', v:文字列(またはmultiは配列), w:幅割合(行内合計≒1) }
+// 既定テンプレート（画像どおりのレイアウト）
+function defaultBoardTemplate() {
+  return { rows: [
+    [ {t:'label',v:'工事名',w:0.28},   {t:'value',v:'',w:0.72} ],
+    [ {t:'label',v:'日付',w:0.28},     {t:'value',v:'',w:0.72,input:'date'} ],
+    [ {t:'label',v:'工区',w:0.28},     {t:'value',v:'',w:0.30}, {t:'label',v:'階数',w:0.16}, {t:'value',v:'',w:0.26} ],
+    [ {t:'label',v:'撮影箇所',w:0.28}, {t:'value',v:'',w:0.72} ],
+    [ {t:'label',v:'工種',w:0.28},     {t:'value',v:'',w:0.72} ],
+    [ {t:'label',v:'符号',w:0.28},     {t:'value',v:'',w:0.72} ],
+    [ {t:'label',v:'検査内容',w:0.28}, {t:'multi',v:[''],w:0.72} ],
+    [ {t:'label',v:'立会者',w:0.28},   {t:'value',v:'',w:0.40,k:'立会者会社',ph:'会社名'}, {t:'value',v:'',w:0.32,k:'立会者氏名',ph:'氏名'} ],
+  ] };
+}
+
+// 編集しても他写真にコピーしない項目（写真ごとに独立）。
+const BOARD_NO_PROPAGATE = ['検査内容', '日付'];
+// 新規写真にも引き継がない項目（日付は「最初はコピー」したいので含めない）。
+const BOARD_NO_INHERIT = ['検査内容'];
+
+// 黒板から「キー→値」を取り出す（exclude のラベルは除外）。キーは cell.k 優先、無ければラベル。
+function boardSharedValues(board, exclude) {
+  const map = {};
+  board.rows.forEach(row => {
+    let lbl = '';
+    row.forEach(c => {
+      if (c.t === 'label') lbl = String(c.v || '');
+      else if (c.t === 'value') { const key = c.k || lbl; if (key && exclude.indexOf(lbl) < 0) map[key] = c.v; lbl = ''; }
+      else if (c.t === 'multi') { lbl = ''; }
+    });
+  });
+  return map;
+}
+// 値を黒板へ反映（map にある非空の値だけ上書き＝他項目を消さない）
+function applySharedValues(board, map) {
+  board.rows.forEach(row => {
+    let lbl = '';
+    row.forEach(c => {
+      if (c.t === 'label') lbl = String(c.v || '');
+      else if (c.t === 'value') { const key = c.k || lbl; if (key && (key in map) && String(map[key]).trim()) c.v = map[key]; lbl = ''; }
+      else if (c.t === 'multi') { lbl = ''; }
+    });
+  });
+}
+// 編集した黒板の共有項目を、同じピン内の他の写真へ自動コピー（日付・符号・検査内容は除く）
+function propagateSharedFields(pin, sourcePhoto) {
+  if (!pin || !sourcePhoto) return;
+  const map = boardSharedValues(getBoard(sourcePhoto), BOARD_NO_PROPAGATE);
+  (pin.photos || []).forEach(p => {
+    if (p === sourcePhoto || p.kind === 'plan') return;
+    applySharedValues(getBoard(p), map);
+    invalidateFull(p);
+  });
+}
+// 新しく追加した写真へ、同じピン内の既存写真から項目を引き継ぐ（日付も初回はコピー）
+function inheritSharedFields(pin, target) {
+  if (!pin || !target) return;
+  const merged = {};
+  (pin.photos || []).forEach(p => {
+    if (p === target || p.kind === 'plan') return;
+    const m = boardSharedValues(getBoard(p), BOARD_NO_INHERIT);
+    Object.keys(m).forEach(k => { if (!String(merged[k] || '').trim() && String(m[k] || '').trim()) merged[k] = m[k]; });
+  });
+  applySharedValues(getBoard(target), merged);
+  invalidateFull(target);
+}
+
+// ----- 日付（最初はコピー、編集後はスタンドアローン）-----
+function boardDateValue(board) {
+  let v = '';
+  board.rows.forEach(row => { let lbl = ''; row.forEach(c => {
+    if (c.t === 'label') lbl = String(c.v || '');
+    else if (c.t === 'value') { if (lbl === '日付') v = c.v; lbl = ''; }
+    else if (c.t === 'multi') lbl = '';
+  }); });
+  return v;
+}
+function setBoardDate(board, val) {
+  board.rows.forEach(row => { let lbl = ''; row.forEach(c => {
+    if (c.t === 'label') lbl = String(c.v || '');
+    else if (c.t === 'value') { if (lbl === '日付') c.v = val; lbl = ''; }
+    else if (c.t === 'multi') lbl = '';
+  }); });
+}
+// 日付の初回入力は、まだ日付を個別編集していない（ロックされていない）同ピン写真へコピー
+function propagateDate(pin, sourcePhoto) {
+  if (!pin || !sourcePhoto) return;
+  const val = boardDateValue(getBoard(sourcePhoto));
+  (pin.photos || []).forEach(p => {
+    if (p === sourcePhoto || p.kind === 'plan' || p.dateLocked) return;
+    setBoardDate(getBoard(p), val);
+    invalidateFull(p);
+  });
+}
+function cloneBoard(b) { return JSON.parse(JSON.stringify(b)); }
+
+// 黒板のコピー/貼付け用クリップボード（localStorageに保持＝写真・セッションをまたいで使える）
+const BOARD_CLIP_KEY = 'board_clipboard_v1';
+function setBoardClipboard(board) { try { localStorage.setItem(BOARD_CLIP_KEY, JSON.stringify(board)); } catch (_) {} }
+function getBoardClipboard() { try { return JSON.parse(localStorage.getItem(BOARD_CLIP_KEY)); } catch (_) { return null; } }
+
+// photo.board を保証（無ければ既定テンプレート＝画像どおりのレイアウト）
+function getBoard(photo) {
+  if (!photo.board || !Array.isArray(photo.board.rows)) {
+    photo.board = defaultBoardTemplate();
+  }
+  return photo.board;
+}
+
+// 'YYYY/MM/DD' ↔ 'YYYY-MM-DD'（<input type="date"> 用）
+function _toISODate(s) {
+  const m = String(s || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);
+  return m ? (m[1] + '-' + String(m[2]).padStart(2, '0') + '-' + String(m[3]).padStart(2, '0')) : '';
+}
+function _fromISODate(iso) {
+  const m = String(iso || '').match(/(\d{4})-(\d{2})-(\d{2})/);
+  return m ? (m[1] + '/' + m[2] + '/' + m[3]) : '';
+}
+// 値が1つでも入っているか（台帳用）
+function boardHasContent(photo) {
+  const b = getBoard(photo);
+  return b.rows.some(row => row.some(c =>
+    c.t === 'multi' ? (c.v||[]).some(s => String(s).trim()) : (c.t === 'value' && String(c.v||'').trim())
+  ));
+}
+// 台帳用：ラベル＋値ペアに変換
+function boardToPairs(photo) {
+  const b = getBoard(photo); const out = [];
+  b.rows.forEach(row => {
+    let curLabel = '';
+    row.forEach(c => {
+      if (c.t === 'label') curLabel = String(c.v || '');
+      else if (c.t === 'multi') { out.push([curLabel, (c.v||[]).filter(s => String(s).trim()).join(' / ')]); curLabel = ''; }
+      else { out.push([curLabel, String(c.v || '')]); curLabel = ''; }
+    });
+  });
+  return out.filter(p => String(p[0]).trim() || String(p[1]).trim());
+}
+
+// ----- テンプレートの localStorage 保存/読込 -----
+const BOARD_TPL_KEY = 'board_templates_v1';
+function loadBoardTemplates() {
+  try { return JSON.parse(localStorage.getItem(BOARD_TPL_KEY)) || []; } catch (_) { return []; }
+}
+function saveBoardTemplates(list) {
+  try { localStorage.setItem(BOARD_TPL_KEY, JSON.stringify(list)); } catch (_) {}
+}
+// 現在の黒板を、値を空にしてテンプレート化（構造＋ラベルのみ）
+function boardAsTemplate(photo) {
+  const b = cloneBoard(getBoard(photo));
+  b.rows.forEach(row => row.forEach(c => {
+    if (c.t === 'multi') c.v = [''];
+    else if (c.t === 'value') c.v = '';
+  }));
+  return b;
+}
+
+// 黒板を HTML グリッドとして描画（editable=false:表示 / true:編集）
+function buildBoardGrid(photo, { editable, onSave, onDateChange } = {}) {
+  const b = getBoard(photo);
+  const grid = document.createElement('div');
+  grid.className = 'cb-grid' + (editable ? ' cb-edit' : '');
+
+  function valueCell(c) {
+    const cell = document.createElement('div');
+    cell.className = 'cb-cell cb-val';
+    cell.style.flex = (c.w || 0.2) + ' 0 0';
+    if (c.ph) cell.dataset.ph = c.ph;
+    // 日付など：編集時はカレンダー（<input type="date">）で入力
+    if (editable && c.input === 'date') {
+      cell.classList.add('cb-datecell');
+      const inp = document.createElement('input');
+      inp.type = 'date'; inp.className = 'cb-dateinput';
+      inp.value = _toISODate(c.v);
+      inp.addEventListener('change', () => {
+        c.v = _fromISODate(inp.value);
+        if (onDateChange) onDateChange(); else onSave && onSave();
+      });
+      cell.appendChild(inp);
+      return cell;
+    }
+    cell.textContent = c.v || '';
+    if (editable) {
+      cell.contentEditable = 'true';
+      cell.addEventListener('input', () => { c.v = cell.textContent; });
+      cell.addEventListener('blur', () => onSave && onSave());
+    }
+    return cell;
+  }
+  function labelCell(c) {
+    const cell = document.createElement('div');
+    cell.className = 'cb-cell cb-lab';
+    cell.style.flex = (c.w || 0.2) + ' 0 0';
+    cell.textContent = c.v || '';
+    if (editable) {
+      cell.contentEditable = 'true'; // タイトル（ラベル）も編集可能
+      cell.addEventListener('input', () => { c.v = cell.textContent; });
+      cell.addEventListener('blur', () => onSave && onSave());
+    }
+    return cell;
+  }
+  function multiCell(c) {
+    if (!Array.isArray(c.v)) c.v = c.v ? [String(c.v)] : [''];
+    const cell = document.createElement('div');
+    cell.className = 'cb-cell cb-val cb-multi';
+    cell.style.flex = (c.w || 0.2) + ' 0 0';
+    if (!editable) {
+      (c.v.length ? c.v : ['']).forEach(s => {
+        const ln = document.createElement('div'); ln.className = 'cb-line'; ln.textContent = s || ''; cell.appendChild(ln);
+      });
+      return cell;
+    }
+    const list = document.createElement('div'); list.className = 'cb-lines';
+    function rebuild() {
+      list.innerHTML = '';
+      c.v.forEach((_, idx) => {
+        const ln = document.createElement('div'); ln.className = 'cb-line-edit';
+        const txt = document.createElement('div');
+        txt.className = 'cb-line-txt'; txt.contentEditable = 'true'; txt.textContent = c.v[idx] || '';
+        txt.addEventListener('input', () => { c.v[idx] = txt.textContent; });
+        txt.addEventListener('blur', () => onSave && onSave());
+        const del = document.createElement('button');
+        del.className = 'cb-line-del'; del.textContent = '✕'; del.title = 'この段を削除';
+        del.onclick = () => { if (c.v.length > 1) c.v.splice(idx, 1); else c.v[0] = ''; rebuild(); onSave && onSave(); };
+        ln.appendChild(txt); ln.appendChild(del); list.appendChild(ln);
+      });
+    }
+    rebuild();
+    const addb = document.createElement('button');
+    addb.className = 'cb-line-add'; addb.textContent = '＋ 段';
+    addb.onclick = () => { c.v.push(''); rebuild(); onSave && onSave(); };
+    cell.appendChild(list); cell.appendChild(addb);
+    return cell;
+  }
+
+  b.rows.forEach(row => {
+    const r = document.createElement('div');
+    r.className = 'cb-grow' + (row.some(c => c.t === 'multi') ? ' cb-grow-multi' : '');
+    row.forEach((c, ci) => {
+      const cell = c.t === 'label' ? labelCell(c) : c.t === 'multi' ? multiCell(c) : valueCell(c);
+      // 列幅は明示パーセント（最終セルは残り幅）。どの行もラベル列がぴったり揃う。
+      cell.style.flex = (ci === row.length - 1) ? '1 1 0' : ('0 0 ' + (Math.round((c.w || 0.2) * 10000) / 100) + '%');
+      r.appendChild(cell);
+    });
+    grid.appendChild(r);
+  });
+  return grid;
+}
+
+// 黒板のラベル（項目名）が枠からはみ出す場合、収まるまでフォントを縮小する。
+// 4文字（撮影箇所・検査内容など）が小さな黒板で切れるのを防ぐ。root を DOM 追加後に呼ぶ。
+function _fitBoardLabels(root) {
+  if (!root) return;
+  const ctx = _fitBoardLabels._c || (_fitBoardLabels._c = document.createElement('canvas').getContext('2d'));
+  root.querySelectorAll('.cb-lab').forEach(el => {
+    el.style.fontSize = ''; // いったん基準フォントに戻す
+    const text = (el.textContent || '').trim();
+    if (!text) return;
+    const cs = getComputedStyle(el);
+    const padL = parseFloat(cs.paddingLeft) || 0, padR = parseFloat(cs.paddingRight) || 0;
+    const avail = el.clientWidth - padL - padR;
+    if (avail <= 0) return;
+    let fs = parseFloat(cs.fontSize) || 8;
+    const base = fs, fam = cs.fontFamily, w = cs.fontWeight;
+    let guard = 0;
+    ctx.font = `${w} ${fs}px ${fam}`;
+    while (ctx.measureText(text).width > avail && fs > 4 && guard < 40) {
+      fs -= 0.5; ctx.font = `${w} ${fs}px ${fam}`; guard++;
+    }
+    if (fs < base) el.style.fontSize = fs + 'px';
+  });
+}
+// 画面回転・リサイズで黒板の幅が変わったらラベルを再フィット
+window.addEventListener('resize', () => {
+  const c = document.getElementById('pin-photos');
+  if (c && c.children.length) _fitBoardLabels(c);
+});
+
+// 写真に重ねる小さな「工事黒板」。約1/9サイズ。表示専用＋四隅へドラッグ移動。
+// ダブルタップ（or 編集ボタン）で拡大編集モーダルを開く。
+function buildChalkboard(photo, pin, onSave) {
+  const board = document.createElement('div');
+  board.className = 'photo-chalkboard cb-' + (photo.boardPos || 'bl');
+  board.appendChild(buildBoardGrid(photo, { editable: false }));
+  setupBoardInteract(board, photo, pin, onSave);
+  return board;
+}
+
+// 横画面で写真の右に常時表示する黒板パネル（縦画面では CSS で非表示）。
+// 全行が写真と同じ高さに収まるよう表示し、ダブルタップで拡大編集。
+function buildBoardPanel(photo, pin) {
+  const panel = document.createElement('div');
+  panel.className = 'board-panel';
+  panel.appendChild(buildBoardGrid(photo, { editable: false }));
+  panel.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    const now = Date.now();
+    if (panel._lastTap && (now - panel._lastTap) < 320) { panel._lastTap = 0; openBoardEditor(photo, pin); }
+    else panel._lastTap = now;
+  });
+  return panel;
+}
+
+// 小さい黒板のドラッグ移動（離した位置の最寄りの隅にスナップ）＋ダブルタップ検出
+function setupBoardInteract(board, photo, pin, onSave) {
+  board.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const thumb = board.parentElement; // 縦＝写真の入れ物(.board-main)
+    // 横画面では黒板は右の固定パネル＝四隅ドラッグはしない（ダブルタップ編集のみ）
+    const allowDrag = window.innerWidth <= window.innerHeight;
+    const startX = e.clientX, startY = e.clientY;
+    let dragging = false;
+    try { board.setPointerCapture(e.pointerId); } catch (_) {}
+
+    const startDrag = () => {
+      board.classList.add('cb-dragging');
+      board.style.right = 'auto'; board.style.bottom = 'auto';
+    };
+    const applyCorner = () => {
+      board.style.left = board.style.top = board.style.right = board.style.bottom = '';
+      board.className = 'photo-chalkboard cb-' + (photo.boardPos || 'bl');
+    };
+    const onMove = (ev) => {
+      const dx = ev.clientX - startX, dy = ev.clientY - startY;
+      if (allowDrag && !dragging && Math.hypot(dx, dy) > 6) { dragging = true; startDrag(); }
+      if (dragging) {
+        const tw = thumb.getBoundingClientRect();
+        let x = ev.clientX - tw.left - board.offsetWidth / 2;
+        let y = ev.clientY - tw.top - board.offsetHeight / 2;
+        x = Math.max(0, Math.min(x, tw.width - board.offsetWidth));
+        y = Math.max(0, Math.min(y, tw.height - board.offsetHeight));
+        board.style.left = x + 'px'; board.style.top = y + 'px';
+      }
+    };
+    const onUp = () => {
+      board.removeEventListener('pointermove', onMove);
+      board.removeEventListener('pointerup', onUp);
+      board.removeEventListener('pointercancel', onUp);
+      if (dragging) {
+        const tw = thumb.getBoundingClientRect();
+        const br = board.getBoundingClientRect();
+        const cx = br.left + br.width / 2 - tw.left;
+        const cy = br.top + br.height / 2 - tw.top;
+        photo.boardPos = (cy < tw.height / 2 ? 't' : 'b') + (cx < tw.width / 2 ? 'l' : 'r');
+        applyCorner();
+        onSave && onSave();
+      } else {
+        // ダブルタップ判定 → 拡大編集
+        const now = Date.now();
+        if (board._lastTap && (now - board._lastTap) < 320) {
+          board._lastTap = 0;
+          openBoardEditor(photo, pin);
+        } else {
+          board._lastTap = now;
+        }
+      }
+    };
+    board.addEventListener('pointermove', onMove);
+    board.addEventListener('pointerup', onUp);
+    board.addEventListener('pointercancel', onUp);
+  });
+}
+
+// 黒板の拡大編集モーダル（タイトル・値・検査内容を編集、テンプレート保存/読込）
+function openBoardEditor(photo, pin) {
+  const onSave = () => { invalidateFull(photo); propagateSharedFields(pin, photo); save(); };
+  // 日付：初回入力は未編集の同ピン写真へコピー、編集後はその写真を独立（スタンドアローン）に
+  const onDateChange = () => {
+    const wasLocked = !!photo.dateLocked;
+    invalidateFull(photo);
+    if (!wasLocked) { propagateDate(pin, photo); photo.dateLocked = true; }
+    save();
+  };
+  const modal = document.createElement('div');
+  modal.className = 'board-modal';
+  const inner = document.createElement('div');
+  inner.className = 'board-modal-inner';
+
+  // --- テンプレートバー ---
+  const tplbar = document.createElement('div');
+  tplbar.className = 'cb-tplbar';
+  const lab = document.createElement('span');
+  lab.className = 'cb-tpllabel'; lab.textContent = '📋 テンプレート';
+  const sel = document.createElement('select');
+  sel.className = 'cb-tplsel';
+  function refreshSel() {
+    sel.innerHTML = '';
+    const o0 = document.createElement('option');
+    o0.value = '__default__'; o0.textContent = '標準黒板（既定）'; sel.appendChild(o0);
+    loadBoardTemplates().forEach((t, i) => {
+      const o = document.createElement('option');
+      o.value = String(i); o.textContent = t.name || ('テンプレート' + (i + 1)); sel.appendChild(o);
+    });
+  }
+  refreshSel();
+
+  const boardWrap = document.createElement('div');
+  boardWrap.className = 'cb-board-wrap';
+  function rebuildEditor() { boardWrap.innerHTML = ''; boardWrap.appendChild(buildBoardGrid(photo, { editable: true, onSave, onDateChange })); if (boardWrap.isConnected) _fitBoardLabels(boardWrap); }
+
+  const loadb = document.createElement('button');
+  loadb.className = 'cb-tplbtn'; loadb.textContent = '読込';
+  loadb.onclick = () => {
+    if (!confirm('選択したテンプレートを読み込みます。現在の入力内容は置き換わります。よろしいですか？')) return;
+    let tpl = null;
+    if (sel.value === '__default__') tpl = defaultBoardTemplate();
+    else { const list = loadBoardTemplates(); const t = list[Number(sel.value)]; tpl = t && t.board; }
+    if (tpl) { photo.board = cloneBoard(tpl); onSave(); rebuildEditor(); }
+  };
+  const saveb = document.createElement('button');
+  saveb.className = 'cb-tplbtn'; saveb.textContent = '保存';
+  saveb.onclick = () => {
+    const name = prompt('テンプレート名を入力してください'); if (!name) return;
+    const list = loadBoardTemplates();
+    list.push({ name: name, board: boardAsTemplate(photo) });
+    saveBoardTemplates(list); refreshSel(); sel.value = String(list.length - 1);
+    alert('テンプレート「' + name + '」を保存しました。');
+  };
+  const delb = document.createElement('button');
+  delb.className = 'cb-tplbtn'; delb.textContent = '削除';
+  delb.onclick = () => {
+    if (sel.value === '__default__') { alert('既定テンプレートは削除できません。'); return; }
+    const list = loadBoardTemplates(); const idx = Number(sel.value);
+    if (list[idx] && confirm('テンプレート「' + (list[idx].name || '') + '」を削除しますか？')) {
+      list.splice(idx, 1); saveBoardTemplates(list); refreshSel();
+    }
+  };
+  tplbar.appendChild(lab); tplbar.appendChild(sel);
+  tplbar.appendChild(loadb); tplbar.appendChild(saveb); tplbar.appendChild(delb);
+  inner.appendChild(tplbar);
+
+  // --- 黒板本体（編集可能） ---
+  inner.appendChild(boardWrap);
+  rebuildEditor();
+
+  const actions = document.createElement('div');
+  actions.className = 'board-modal-actions';
+  const done = document.createElement('button');
+  done.className = 'bm-done'; done.textContent = '完了';
+  const close = () => {
+    onSave(); modal.remove();
+    if (typeof _editingPin !== 'undefined' && _editingPin && _editingPin.id === pin.id) renderPinPhotos(pin);
+  };
+  done.onclick = close;
+  actions.appendChild(done);
+  inner.appendChild(actions);
+
+  modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+  modal.appendChild(inner);
+  document.body.appendChild(modal);
+  _fitBoardLabels(modal);
+}
+
+function renderPinPhotos(pin) {
+  const container = document.getElementById('pin-photos');
+  container.innerHTML = '';
+  const formDef = floorForm(floorOfPin(pin)); // 帳票の種類を選んだ図面なら、写真ごとに帳票の欄を出す
+  document.getElementById('pin-form-btn').textContent = formDef ? '📄 帳票：' + FORM_TYPES[formDef.type].name : '📄 帳票の種類を選ぶ';
+
+  // 写真（豆図以外）が2枚以上ある時だけ、コピー操作のヒントを出す
+  if (!formDef && pin.photos.filter(p => p.kind !== 'plan').length >= 2) {
+    const hint = document.createElement('div');
+    hint.style.cssText = 'font-size:11px; color:var(--text2); margin-bottom:2px';
+    hint.textContent = '⠿ をドラッグ→他の写真に重ねて離すと、黒板をコピーできます';
+    container.appendChild(hint);
+  }
+
+  pin.photos.forEach((photo, i) => {
+    const isPlan = photo.kind === 'plan'; // 挿入した豆図は大きく・コメント無し
+    const row = document.createElement('div');
+    row.className = 'photo-row' + (isPlan ? ' plan-row' : '');
+    row.dataset.photoIndex = i; // ドロップ先判定に使う
+
+    const thumbWrap = document.createElement('div');
+    thumbWrap.className = 'photo-row-thumb' + (isPlan ? ' plan-thumb' : '');
+    const img = document.createElement('img');
+    img.src = photo.rendered || photo.src;
+    img.loading = 'lazy';
+    // 注釈はあるが焼き込み画像が無い（旧データ/読込直後）場合は生成して反映
+    if (photo.ann && photo.ann.length && !photo.rendered) {
+      compositePhoto(photo).then(u => { if (u) { photo.rendered = u; img.src = u; } });
+    }
+    img.onclick = () => openPhotoViewer(pin, i);
+    const del = document.createElement('button');
+    del.className = 'del-photo';
+    del.textContent = '✕';
+    // コメント入力中の誤タップ対策に、削除前に確認を出す
+    del.onclick = () => { if (confirm(isPlan ? 'この豆図を削除しますか？' : 'この写真を削除しますか？')) deletePhoto(i); };
+    thumbWrap.appendChild(img);
+    thumbWrap.appendChild(del);
+
+    if (!isPlan) {
+      // 黒板方式：写真を大きく表示し、左下に黒板を重ねる（ON/OFF可）
+      row.classList.add('board-row');
+      const boardOn = photo.boardOn !== false; // 既定ON
+      // 写真と黒板をまとめる入れ物（縦＝黒板は写真へ重ねる／横＝写真の右にパネルを同高で並べる）
+      const main = document.createElement('div');
+      main.className = 'board-main';
+      main.appendChild(thumbWrap);
+      const onBoardSave = () => { invalidateFull(photo); save(); };
+      // ON のときだけ「写真の上」に黒板を重ねる（縦＝隅オーバーレイ、横でも写真の隅に重なる／焼き込みもON時のみ）
+      if (boardOn) {
+        thumbWrap.appendChild(buildChalkboard(photo, pin, onBoardSave));
+      }
+      // 横画面の右パネル黒板：ON/OFFに関わらず常時表示（縦画面では CSS で非表示）
+      main.appendChild(formDef ? buildFormPanel(photo, pin) : buildBoardPanel(photo, pin));
+      row.appendChild(main);
+
+      // ツールバー：並べ替え・黒板ON/OFF・編集・コピーつまみ
+      const tb = document.createElement('div');
+      tb.className = 'board-toolbar';
+
+      // 並べ替え（↑↓）。黒板は写真に紐づくので順番ごと連動。豆図(plan)は固定で飛ばす。
+      const up = document.createElement('button');
+      up.className = 'bt-btn'; up.textContent = '↑'; up.title = '上へ移動';
+      if (_nextPhotoIndex(pin.photos, i, -1) < 0) up.disabled = true;
+      up.onclick = () => movePhoto(pin, i, -1);
+      const down = document.createElement('button');
+      down.className = 'bt-btn'; down.textContent = '↓'; down.title = '下へ移動';
+      if (_nextPhotoIndex(pin.photos, i, 1) < 0) down.disabled = true;
+      down.onclick = () => movePhoto(pin, i, 1);
+      tb.appendChild(up); tb.appendChild(down);
+
+      const tg = document.createElement('button');
+      tg.className = 'bt-btn bt-toggle' + (boardOn ? ' on' : '');
+      tg.textContent = boardOn ? '🟩 黒板ON' : '⬜ 黒板OFF';
+      tg.onclick = () => {
+        photo.boardOn = (photo.boardOn === false); // OFF↔ON 反転（既定ONなので最初の押下でOFF）
+        invalidateFull(photo); save(); renderPinPhotos(pin);
+      };
+      tb.appendChild(tg);
+
+      if (boardOn) {
+        const edit = document.createElement('button');
+        edit.className = 'bt-btn';
+        edit.textContent = '✏️ 編集';
+        edit.title = '黒板をダブルタップでも編集できます';
+        edit.onclick = () => openBoardEditor(photo, pin);
+        tb.appendChild(edit);
+
+        const copyb = document.createElement('button');
+        copyb.className = 'bt-btn';
+        copyb.textContent = '📋 コピー';
+        copyb.title = 'この黒板をコピー';
+        copyb.onclick = () => {
+          setBoardClipboard(cloneBoard(getBoard(photo)));
+          copyb.textContent = '✓ コピー';
+          setTimeout(() => { copyb.textContent = '📋 コピー'; }, 1200);
+        };
+        tb.appendChild(copyb);
+
+        const pasteb = document.createElement('button');
+        pasteb.className = 'bt-btn';
+        pasteb.textContent = '📥 貼付け';
+        pasteb.title = 'コピーした黒板をこの写真に貼り付け';
+        pasteb.onclick = () => {
+          const cb = getBoardClipboard();
+          if (!cb || !Array.isArray(cb.rows)) { alert('コピーされた黒板がありません。先に「コピー」してください。'); return; }
+          if (!confirm('この写真の黒板を、コピーした内容で上書きします。よろしいですか？')) return;
+          photo.board = cloneBoard(cb);
+          invalidateFull(photo); save(); renderPinPhotos(pin);
+        };
+        tb.appendChild(pasteb);
+      }
+
+      const handle = document.createElement('div');
+      handle.className = 'bt-btn bt-handle comment-drag-handle';
+      handle.textContent = '⠿';
+      handle.title = 'ドラッグして他の写真に黒板をコピー';
+      handle.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        startCommentDrag(e, pin, i);
+      });
+      if (!formDef || boardOn) tb.appendChild(handle);
+
+      row.appendChild(tb);
+    } else {
+      row.appendChild(thumbWrap);
+    }
+    container.appendChild(row);
+  });
+
+  const actions = document.createElement('div');
+  actions.style.cssText = 'display:flex; gap:8px';
+
+  const addBtn = document.createElement('div');
+  addBtn.className = 'add-photo-btn';
+  addBtn.style.flex = '1';
+  addBtn.innerHTML = '<span>📷</span><span>撮影</span>';
+  addBtn.onclick = () => {
+    state.pendingPhotoForPin = _editingPin.id;
+    document.getElementById('camera-input').click();
+  };
+
+  // ファイル（ギャラリー/Files/OneDrive）から写真をインポートするボタン
+  const importBtn = document.createElement('div');
+  importBtn.className = 'add-photo-btn';
+  importBtn.style.flex = '1';
+  importBtn.innerHTML = '<span>📥</span><span>取込</span>';
+  importBtn.onclick = () => {
+    state.pendingPhotoForPin = _editingPin.id;
+    document.getElementById('photo-import-input').click();
+  };
+
+  // 図面（プラン画像）を写真の1枚として挿入するボタン
+  const planBtn = document.createElement('div');
+  planBtn.className = 'add-photo-btn';
+  planBtn.style.flex = '1';
+  planBtn.innerHTML = '<span>📐</span><span>豆図を挿入</span>';
+  planBtn.onclick = () => {
+    state.pendingPhotoForPin = _editingPin.id;
+    document.getElementById('plan-insert-input').click();
+  };
+
+  actions.appendChild(addBtn);
+  actions.appendChild(importBtn);
+  actions.appendChild(planBtn);
+  container.appendChild(actions);
+
+  _fitBoardLabels(container); // 4文字ラベルが小さな黒板で切れないよう調整
+}
+
+// 別の図面/豆図のファイル（Files/OneDrive等から、画像 or PDF）を選んで、
+// このピンの写真の「一番上」に挿入する。
+async function handlePlanInsert(input) {
+  const file = input.files[0];
+  if (!file) { input.value = ''; return; }
+  try {
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    const isImage = (file.type && file.type.startsWith('image/'))
+      || /\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name);
+
+    let dataUrl;
+    if (isPdf) {
+      dataUrl = await pdfFileToDataUrl(file);        // PDFは1ページ目を高解像度で画像化
+    } else if (isImage) {
+      dataUrl = await processFloorImageFile(file);   // 画像は高画質で取り込み
+    } else {
+      alert('画像またはPDFのファイルを選んでください。');
+      input.value = ''; return;
+    }
+
+    const floor = getFloor(state.currentFloorId);
+    const pin = floor && floor.pins.find(p => p.id === state.pendingPhotoForPin);
+    if (pin) {
+      pin.photos.unshift({ src: dataUrl, comment: '', kind: 'plan' }); // 豆図として一番上に挿入
+      save();
+      if (_editingPin && _editingPin.id === pin.id) renderPinPhotos(pin);
+    }
+  } catch (e) {
+    alert('図面の読み込みに失敗しました。別のファイルをお試しください。');
+  }
+  input.value = '';
+}
+
+// PDF.js を（未ロードなら）CDNから読み込む
+function ensurePdfJs() {
+  return new Promise((resolve, reject) => {
+    if (typeof pdfjsLib !== 'undefined') return resolve();
+    const script = document.createElement('script');
+    script.src = 'pdf.min.js';
+    script.onload = () => {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = 'pdf.worker.min.js';
+      resolve();
+    };
+    script.onerror = reject;
+    document.head.appendChild(script);
+  });
+}
+
+// PDFファイルの1ページ目を、文字がくっきり見える高解像度PNGの dataURL にする
+async function pdfFileToDataUrl(file) {
+  await ensurePdfJs();
+  const buf = await file.arrayBuffer();
+  const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+  const page = await pdf.getPage(1);
+  // canvas上限内で最大解像度（長辺4000px）になる倍率で描画
+  const base = page.getViewport({ scale: 1 });
+  const scale = 4000 / Math.max(base.width, base.height);
+  const viewport = page.getViewport({ scale });
+  const canvas = document.createElement('canvas');
+  canvas.width = viewport.width;
+  canvas.height = viewport.height;
+  await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+  return canvas.toDataURL('image/png');
+}
+
+// つまみ(⠿)をドラッグして、別の写真にコメントをコピーする。
+// マウスでもタッチでも動くよう Pointer イベントで実装（HTML5 dragはタッチで効かない）。
+function startCommentDrag(e, pin, sourceIndex) {
+  const sp = pin.photos[sourceIndex];
+  const srcBoard = cloneBoard(getBoard(sp));
+  const summary = boardToPairs(sp)
+    .map(p => (p[0] ? p[0] + '：' : '') + (p[1] || '')).join(' / ');
+
+  const ghost = document.createElement('div');
+  ghost.className = 'comment-drag-ghost';
+  ghost.textContent = summary ? ('コピー: ' + summary) : '(空の黒板)';
+  document.body.appendChild(ghost);
+
+  let targetRow = null;
+
+  const moveGhost = (ev) => {
+    ghost.style.left = (ev.clientX + 12) + 'px';
+    ghost.style.top = (ev.clientY + 12) + 'px';
+  };
+  moveGhost(e);
+
+  const onMove = (ev) => {
+    ev.preventDefault();
+    moveGhost(ev);
+    const el = document.elementFromPoint(ev.clientX, ev.clientY);
+    const row = el ? el.closest('.photo-row') : null;
+    const isValid = row && Number(row.dataset.photoIndex) !== sourceIndex;
+    if (targetRow && targetRow !== row) targetRow.classList.remove('drop-target');
+    if (isValid) { row.classList.add('drop-target'); targetRow = row; }
+    else { if (targetRow) targetRow.classList.remove('drop-target'); targetRow = null; }
+  };
+
+  const onUp = () => {
+    document.removeEventListener('pointermove', onMove);
+    document.removeEventListener('pointerup', onUp);
+    document.removeEventListener('pointercancel', onUp);
+    if (targetRow) {
+      const ti = Number(targetRow.dataset.photoIndex);
+      targetRow.classList.remove('drop-target');
+      if (!isNaN(ti) && pin.photos[ti] && pin.photos[ti].kind !== 'plan') {
+        pin.photos[ti].board = cloneBoard(srcBoard); // 黒板をコピー（豆図には入れない）
+        invalidateFull(pin.photos[ti]);
+        save();
+        renderPinPhotos(pin);          // 反映のため再描画
+      }
+    }
+    ghost.remove();
+  };
+
+  document.addEventListener('pointermove', onMove, { passive: false });
+  document.addEventListener('pointerup', onUp);
+  document.addEventListener('pointercancel', onUp);
+}
+
+function deletePhoto(index) {
+  if (!_editingPin) return;
+  _editingPin.photos.splice(index, 1);
+  renderPinPhotos(_editingPin);
+}
+
+// 指定方向の「最寄りの写真（豆図でない）」の位置を返す。無ければ -1。
+function _nextPhotoIndex(photos, index, dir) {
+  let j = index + dir;
+  while (j >= 0 && j < photos.length && photos[j].kind === 'plan') j += dir; // 豆図は固定＝飛ばす
+  return (j >= 0 && j < photos.length) ? j : -1;
+}
+// 写真の並べ替え。豆図(plan)は動かさず、写真同士だけ入れ替える（黒板も写真ごと連動）。
+function movePhoto(pin, index, dir) {
+  const photos = pin.photos;
+  const j = _nextPhotoIndex(photos, index, dir);
+  if (j < 0) return;
+  const t = photos[index]; photos[index] = photos[j]; photos[j] = t;
+  save();
+  renderPinPhotos(pin);
+}
+
+// JPEG の EXIF から撮影向き(1〜8)を読む。無ければ 1。
+// iPhone の写真はこの値で「実際は横/縦」を表すため、無視すると倒れて保存される。
+function getJpegOrientation(buf) {
+  const view = new DataView(buf);
+  if (view.byteLength < 2 || view.getUint16(0, false) !== 0xFFD8) return 1; // JPEGでない
+  let offset = 2;
+  const len = view.byteLength;
+  while (offset + 4 <= len) {
+    const marker = view.getUint16(offset, false); offset += 2;
+    if (marker === 0xFFE1) { // APP1 (Exif)
+      if (offset + 8 > len) return 1;
+      if (view.getUint32(offset + 2, false) !== 0x45786966) return 1; // "Exif"
+      const little = view.getUint16(offset + 8, false) === 0x4949; // バイト順
+      const tiff = offset + 8;
+      const firstIFD = view.getUint32(tiff + 4, little);
+      let dir = tiff + firstIFD;
+      if (dir + 2 > len) return 1;
+      const n = view.getUint16(dir, little); dir += 2;
+      for (let i = 0; i < n; i++) {
+        const e = dir + i * 12;
+        if (e + 12 > len) break;
+        if (view.getUint16(e, little) === 0x0112) { // Orientation タグ
+          return view.getUint16(e + 8, little) || 1;
+        }
+      }
+      return 1;
+    } else if ((marker & 0xFF00) !== 0xFF00) {
+      return 1;
+    } else {
+      if (offset + 2 > len) return 1;
+      offset += view.getUint16(offset, false);
+    }
+  }
+  return 1;
+}
+
+// 画像ファイルを「正しい向き＋縮小＋JPEG圧縮」した dataURL に変換する。
+// iOS / Android どちらでも同じ結果になるよう、EXIF向きを自前で補正している。
+async function fileToCompressedDataUrl(file, maxSize, quality) {
+  const buf = await file.arrayBuffer();
+  const orientation = getJpegOrientation(buf);
+  const blob = new Blob([buf], { type: file.type || 'image/jpeg' });
+
+  // createImageBitmap は既定で「生のピクセル（自動回転なし）」を返すので、
+  // こちらで EXIF に従って回転させる。二重回転にならず、全環境で一貫する。
+  let source, manual = true;
+  try {
+    source = await createImageBitmap(blob);
+  } catch (err) {
+    // 非常に古い環境向けフォールバック（<img> は自動回転するので手動回転しない）
+    manual = false;
+    source = await new Promise((res, rej) => {
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = rej;
+      im.src = URL.createObjectURL(blob);
+    });
+  }
+
+  const sw = source.width || source.naturalWidth;
+  const sh = source.height || source.naturalHeight;
+
+  // アスペクト比を保って縮小（長辺を maxSize に）
+  let w = sw, h = sh;
+  if (w > maxSize || h > maxSize) {
+    if (w > h) { h = Math.round(h * maxSize / w); w = maxSize; }
+    else { w = Math.round(w * maxSize / h); h = maxSize; }
+  }
+
+  const o = manual ? orientation : 1;
+  const swap = o >= 5 && o <= 8; // 90/270度回転は縦横が入れ替わる
+  const canvas = document.createElement('canvas');
+  canvas.width = swap ? h : w;
+  canvas.height = swap ? w : h;
+  const ctx = canvas.getContext('2d');
+  switch (o) {
+    case 2: ctx.transform(-1, 0, 0, 1, w, 0); break;
+    case 3: ctx.transform(-1, 0, 0, -1, w, h); break;
+    case 4: ctx.transform(1, 0, 0, -1, 0, h); break;
+    case 5: ctx.transform(0, 1, 1, 0, 0, 0); break;
+    case 6: ctx.transform(0, 1, -1, 0, h, 0); break;
+    case 7: ctx.transform(0, -1, -1, 0, h, w); break;
+    case 8: ctx.transform(0, -1, 1, 0, 0, w); break;
+    default: break;
+  }
+  ctx.drawImage(source, 0, 0, w, h);
+  if (source.close) source.close(); // ImageBitmap のメモリ解放
+  return canvas.toDataURL('image/jpeg', quality);
+}
+
+// 撮影写真を「向き補正 → 4:3に中央クロップ → 縮小」した dataURL にする。
+// これで保存画像が4:3になり、サムネも拡大表示もすべて4:3で揃う。
+async function fileToPhoto43(file) {
+  const oriented = await fileToCompressedDataUrl(file, 2200, 0.9); // 向き補正＋長辺2200（高画質）
+  const img = await new Promise((res, rej) => {
+    const im = new Image();
+    im.onload = () => res(im);
+    im.onerror = rej;
+    im.src = oriented;
+  });
+  const iw = img.naturalWidth, ih = img.naturalHeight;
+  const ratio = 4 / 3;
+  let cw, ch;
+  if (iw / ih >= ratio) { ch = ih; cw = Math.round(ih * ratio); } // 横長 → 左右をクロップ
+  else { cw = iw; ch = Math.round(iw / ratio); }                  // 縦長 → 上下をクロップ
+  const cx = Math.round((iw - cw) / 2), cy = Math.round((ih - ch) / 2);
+  const canvas = document.createElement('canvas');
+  canvas.width = cw; canvas.height = ch;
+  canvas.getContext('2d').drawImage(img, cx, cy, cw, ch, 0, 0, cw, ch);
+  return canvas.toDataURL('image/jpeg', 0.9);
+}
+
+// 撮影（1枚）／インポート（複数可）兼用。選んだ画像を順に4:3で取り込む。
+async function handleCameraCapture(input) {
+  const files = Array.from(input.files || []);
+  if (!files.length) { input.value = ''; return; }
+  const floor = getFloor(state.currentFloorId);
+  const pin = floor && floor.pins.find(p => p.id === state.pendingPhotoForPin);
+  if (!pin) { input.value = ''; return; }
+  let added = 0;
+  for (const file of files) {
+    try {
+      const compressed = await fileToPhoto43(file);
+      const np = { src: compressed, comment: '' };
+      pin.photos.push(np);
+      if (floorForm(floor)) startPhotoForm(floor, pin, np, file); // 帳票の欄（同じピンの前の写真から引き継ぐ・黒板はOFF）
+      inheritSharedFields(pin, np); // 同じピンの既存写真から共有項目（工事名・工区等）を引き継ぐ
+      added++;
+    } catch (err) { /* この画像はスキップして続行 */ }
+  }
+  if (added) {
+    save();
+    if (_editingPin && _editingPin.id === pin.id) renderPinPhotos(pin);
+  } else {
+    alert('写真の読み込みに失敗しました。もう一度お試しください。');
+  }
+  input.value = ''; // 同じ写真を連続で選べるようにリセット
+}
+
+function savePinDetail() {
+  if (!_editingPin) return;
+  _editingPin.memo = document.getElementById('pin-memo').value;
+  save();
+  renderPins();
+  updateSummary();
+  closeModal('pin-modal');
+  if (state.mode === 'list') renderListView();
+  else setMode('move'); // 図面に戻ったらデフォルトの移動モードに
+}
+
+function deletePin() {
+  if (!_editingPin) return;
+  if (!confirm('ピン #' + _editingPin.num + ' を削除しますか？')) return;
+  const floor = getFloor(state.currentFloorId);
+  floor.pins = floor.pins.filter(p => p.id !== _editingPin.id);
+  // Re-number
+  floor.pins.forEach((p, i) => p.num = i + 1);
+  save();
+  renderPins();
+  updateSummary();
+  closeModal('pin-modal');
+  if (state.mode === 'list') renderListView();
+  else setMode('move'); // 図面に戻ったらデフォルトの移動モードに
+}
+
+// ========== LIST VIEW ==========
+function renderListView() {
+  const container = document.getElementById('list-view');
+  const floor = getFloor(state.currentFloorId);
+  if (!floor) { container.innerHTML = '<p style="color:var(--text2);text-align:center;padding:40px">図面がありません</p>'; return; }
+
+  if (floor.pins.length === 0) {
+    container.innerHTML = '<p style="color:var(--text2);text-align:center;padding:40px">ピンがありません</p>';
+    return;
+  }
+
+  container.innerHTML = floor.pins.map(pin => `
+    <div class="list-item" onclick="openPinDetail('${pin.id}')">
+      <div class="list-pin-badge badge-${pin.status}">#${pin.num}</div>
+      <div class="list-item-info">
+        <div class="list-item-title">${statusLabel(pin.status)}</div>
+        <div class="list-item-sub">${pin.memo || 'メモなし'}</div>
+      </div>
+      <div class="list-photo-count">📷${pin.photos.length}</div>
+    </div>
+  `).join('');
+}
+
+function statusLabel(s) {
+  return { ok:'✅ OK', ng:'❌ NG', check:'⚠️ 要確認', none:'未設定' }[s] || '未設定';
+}
+
+// ========== SUMMARY ==========
+function updateSummary() {
+  const floor = getFloor(state.currentFloorId);
+  if (!floor) {
+    document.getElementById('sum-total').textContent = '0件';
+    document.getElementById('sum-ok').textContent = 'OK: 0';
+    document.getElementById('sum-ng').textContent = 'NG: 0';
+    document.getElementById('sum-check').textContent = '確認: 0';
+    return;
+  }
+  const pins = floor.pins;
+  document.getElementById('sum-total').textContent = pins.length + '件';
+  document.getElementById('sum-ok').textContent = 'OK: ' + pins.filter(p=>p.status==='ok').length;
+  document.getElementById('sum-ng').textContent = 'NG: ' + pins.filter(p=>p.status==='ng').length;
+  document.getElementById('sum-check').textContent = '確認: ' + pins.filter(p=>p.status==='check').length;
+}
+
+// ========== MODE ==========
+function setMode(mode) {
+  state.mode = mode;
+  ['pin','move','list'].forEach(m => {
+    document.getElementById('btn-' + m + '-mode').classList.toggle('active', m === mode);
+  });
+
+  const planView = document.getElementById('plan-view');
+  const listView = document.getElementById('list-view');
+
+  if (mode === 'list') {
+    planView.style.display = 'none';
+    listView.style.display = 'block';
+    renderListView();
+  } else {
+    planView.style.display = 'block';
+    listView.style.display = 'none';
+    planView.style.cursor = mode === 'pin' ? 'crosshair' : 'grab';
+  }
+}
+
+// ========== TRANSFORM ==========
+function applyTransform() {
+  const wrap = document.getElementById('plan-canvas-wrap');
+  // ピン層は従来どおりCSS変換（ベクター描画なので拡大しても鮮明）
+  wrap.style.transform = `translate(${transform.x}px, ${transform.y}px) scale(${transform.scale})`;
+  // 画像は canvas に「見えている範囲だけ」高精細で描き直す
+  drawPlanCanvas();
+  // ピンは倍率に応じてサイズを逆調整（縮小時は大きく／拡大時は小さく）
+  updatePinSizes();
+}
+
+// deep-zoom：高解像度ソース(plan-img)の可視領域だけを、デバイス解像度でcanvasに描く。
+// これでCSS拡大時のレイヤー上限(約4096px)に縛られず、元画像の精細さを使い切れる。
+function drawPlanCanvas() {
+  const canvas = document.getElementById('plan-canvas');
+  if (!canvas) return;
+  const img = document.getElementById('plan-img');
+  const view = document.getElementById('plan-view');
+  const ctx = canvas.getContext('2d');
+
+  // バッキングストアをビューポート×DPRに合わせる（CSSは100%表示）
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const vw = view.clientWidth, vh = view.clientHeight;
+  const bw = Math.max(1, Math.round(vw * dpr));
+  const bh = Math.max(1, Math.round(vh * dpr));
+  if (canvas.width !== bw) canvas.width = bw;
+  if (canvas.height !== bh) canvas.height = bh;
+
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  if (!img || !img.naturalWidth) return;
+
+  const iw = img.naturalWidth, ih = img.naturalHeight;
+  const s = transform.scale;
+
+  // 画面に見えている範囲を画像座標(px)に変換し、画像内にクランプ
+  let sx = Math.max(0, Math.min(iw, (0 - transform.x) / s));
+  let sy = Math.max(0, Math.min(ih, (0 - transform.y) / s));
+  const sx2 = Math.max(0, Math.min(iw, (vw - transform.x) / s));
+  const sy2 = Math.max(0, Math.min(ih, (vh - transform.y) / s));
+  const sw = sx2 - sx, sh = sy2 - sy;
+  if (sw <= 0 || sh <= 0) return; // 画像が画面外
+
+  // 描画先（CSS px をデバイスpx=dpr倍に）
+  const dx = (transform.x + sx * s) * dpr;
+  const dy = (transform.y + sy * s) * dpr;
+  const dw = sw * s * dpr;
+  const dh = sh * s * dpr;
+
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+}
+
+function setupGestures() {
+  const view = document.getElementById('plan-view');
+
+  // 画面サイズ・向きが変わったら、canvasを描き直す
+  window.addEventListener('resize', () => { if (document.getElementById('plan-img').src) drawPlanCanvas(); });
+
+  view.addEventListener('touchstart', onTouchStart, { passive: false });
+  view.addEventListener('touchmove', onTouchMove, { passive: false });
+  view.addEventListener('touchend', onTouchEnd, { passive: false });
+  view.addEventListener('click', onClick);
+}
+
+function onTouchStart(e) {
+  if (e.touches.length === 1) {
+    gesture.active = true;
+    gesture.startX = e.touches[0].clientX;
+    gesture.startY = e.touches[0].clientY;
+    gesture.startTX = transform.x;
+    gesture.startTY = transform.y;
+    gesture.moved = false;
+    gesture.startTime = Date.now();
+  } else if (e.touches.length === 2) {
+    gesture.active = true;
+    gesture.startDist = getTouchDist(e.touches);
+    gesture.startScale = transform.scale;
+    // 2本指の中心を「ビュー座標（左上基準）」で保存する
+    const viewRect = document.getElementById('plan-view').getBoundingClientRect();
+    gesture.startX = (e.touches[0].clientX + e.touches[1].clientX) / 2 - viewRect.left;
+    gesture.startY = (e.touches[0].clientY + e.touches[1].clientY) / 2 - viewRect.top;
+    gesture.startTX = transform.x;
+    gesture.startTY = transform.y;
+    gesture.moved = true;
+    e.preventDefault();
+  }
+}
+
+function onTouchMove(e) {
+  if (!gesture.active) return;
+  e.preventDefault();
+
+  if (e.touches.length === 2) {
+    const dist = getTouchDist(e.touches);
+    const newScale = Math.max(minScale, Math.min(5, gesture.startScale * dist / gesture.startDist));
+    const viewRect = document.getElementById('plan-view').getBoundingClientRect();
+    // 現在の2本指の中心（ビュー座標）
+    const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2 - viewRect.left;
+    const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2 - viewRect.top;
+    // 開始時の中心の真下にあった「図面上の点」を求め、
+    // それを常に現在の中心の真下へ保つ。
+    // → つまむ動き＝拡大縮小、指をずらす動き＝移動、が同時に効く。
+    const ix = (gesture.startX - gesture.startTX) / gesture.startScale;
+    const iy = (gesture.startY - gesture.startTY) / gesture.startScale;
+    transform.scale = newScale;
+    transform.x = cx - ix * newScale;
+    transform.y = cy - iy * newScale;
+    applyTransform();
+    gesture.moved = true;
+  } else if (e.touches.length === 1) {
+    const dx = e.touches[0].clientX - gesture.startX;
+    const dy = e.touches[0].clientY - gesture.startY;
+    if (Math.abs(dx) > 5 || Math.abs(dy) > 5) gesture.moved = true;
+
+    if (state.mode === 'move' || gesture.moved === false) {
+      transform.x = gesture.startTX + dx;
+      transform.y = gesture.startTY + dy;
+      applyTransform();
+    }
+  }
+}
+
+function onTouchEnd(e) {
+  gesture.active = false;
+}
+
+function onClick(e) {
+  if (state.mode !== 'pin') return;
+  if (gesture.moved) return;
+
+  const floor = getFloor(state.currentFloorId);
+  if (!floor || !floor.imageData) return;
+
+  const view = document.getElementById('plan-view');
+  const img = document.getElementById('plan-img');
+  const rect = view.getBoundingClientRect();
+
+  const clickX = e.clientX - rect.left;
+  const clickY = e.clientY - rect.top;
+  const imgX = (clickX - transform.x) / transform.scale;
+  const imgY = (clickY - transform.y) / transform.scale;
+
+  const xPct = imgX / img.naturalWidth;
+  const yPct = imgY / img.naturalHeight;
+
+  if (xPct < 0 || xPct > 1 || yPct < 0 || yPct > 1) return;
+
+  createPin(xPct, yPct);
+}
+
+function getTouchDist(touches) {
+  const dx = touches[0].clientX - touches[1].clientX;
+  const dy = touches[0].clientY - touches[1].clientY;
+  return Math.sqrt(dx*dx + dy*dy);
+}
+
+// ========== MODAL ==========
+function openModal(id) {
+  document.getElementById(id).classList.add('open');
+}
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// Click overlay to close
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => {
+    if (e.target === overlay) closeModal(overlay.id);
+  });
+});
+
+// ========== PHOTO VIEWER ==========
+// ===== 写真ビューア（ピンチ拡大・パン対応）=====
+let vT = { scale: 1, x: 0, y: 0 };
+let vG = { active: false, mode: null, startDist: 0, startScale: 1, startX: 0, startY: 0, startTX: 0, startTY: 0, lastTap: 0 };
+
+function applyViewerTransform() {
+  document.getElementById('viewer-img').style.transform =
+    `translate(${vT.x}px, ${vT.y}px) scale(${vT.scale})`;
+}
+
+let _viewerPhoto = null; // 現在ビューアで表示中の {pin, index}
+function openPhotoViewer(pin, index) {
+  _viewerPhoto = { pin, index };
+  const photo = pin.photos[index];
+  const imgEl = document.getElementById('viewer-img');
+  // まず手元のキャッシュ（黒板入り→注釈のみ→元画像）で即表示
+  imgEl.src = (photo && (photo.renderedFull || photo.rendered || photo.src)) || '';
+  vT = { scale: 1, x: 0, y: 0 };
+  applyViewerTransform();
+  document.getElementById('photo-viewer').classList.add('open');
+  // 黒板入りの合成が未生成なら生成して差し替え
+  if (photo) ensureRenderedFull(photo).then(u => {
+    if (u && _viewerPhoto && _viewerPhoto.pin === pin && _viewerPhoto.index === index) imgEl.src = u;
+  });
+}
+function closePhotoViewer() {
+  document.getElementById('photo-viewer').classList.remove('open');
+}
+function editCurrentPhoto() {
+  if (!_viewerPhoto) return;
+  closePhotoViewer();
+  openPhotoEditor(_viewerPhoto.pin, _viewerPhoto.index);
+}
+
+// ========== 写真ペイント（注釈）機能 ==========
+// 七色（赤橙黄緑青藍紫）＋白黒。注釈は ann[] にベクター保持（再編集可）。
+// 写真は元の縦横（撮影写真は既に4:3）で扱い余白なし。表示/台帳用に rendered をキャッシュ。
+const PE_COLORS = ['#ff1a1a','#ff8c00','#ffd400','#1fbf3f','#2979ff','#3d2bd6','#b13bff','#ffffff','#000000'];
+const PE_FONTS = [ {key:'gothic',label:'ゴシック'}, {key:'mincho',label:'明朝'}, {key:'meiryo',label:'メイリオ'} ];
+function _peFontFamily(font) {
+  // システムフォント優先（Windowsは実フォント）→ 無ければWebフォントにフォールバック
+  if (font==='mincho') return '"MS Mincho","ＭＳ 明朝","Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif';
+  if (font==='meiryo') return '"Meiryo","メイリオ","Zen Kaku Gothic New",sans-serif';
+  return '"MS Gothic","ＭＳ ゴシック","Yu Gothic","Noto Sans JP",sans-serif';
+}
+// Webフォント名（プリロード/読み込み確認用）
+const PE_WEBFONTS = ['Noto Sans JP','Noto Serif JP','Zen Kaku Gothic New'];
+function _pePreloadFonts() {
+  if (!document.fonts || !document.fonts.load) return;
+  PE_WEBFONTS.forEach(f => { try { document.fonts.load('700 40px "'+f+'"'); document.fonts.load('400 40px "'+f+'"'); } catch(_){} });
+  document.fonts.ready.then(() => { if (peState) _peRedraw(); }); // 読み込み完了で再描画
+}
+const PE_MAXRES = 2200;                                    // 編集/焼き込みの最大解像度（長辺）
+const PE_SIZE_MIN = 1, PE_SIZE_MAX = 30, PE_SIZE_DEF = 8; // サイズ(px, 画面基準)
+let peState = null; // {pin,index,img,ann,tool,color,wpx,cur,view:{scale,tx,ty}}
+const _pePointers = new Map();
+let _pePinch = null;
+let _peDrag = null;   // 選択図形のドラッグ移動用 {idx, sx, sy, orig}
+
+// 画像の作業解像度（元の縦横を保ち、長辺を PE_MAXRES に収める）
+function _peImgRes(img) {
+  let w=img.naturalWidth, h=img.naturalHeight;
+  const m=Math.max(w,h);
+  if (m>PE_MAXRES) { w=Math.round(w*PE_MAXRES/m); h=Math.round(h*PE_MAXRES/m); }
+  return { w, h };
+}
+// 画像をキャンバス全面に描く（同じ縦横比なので余白は出ない）
+function _peDrawPhoto(ctx, img, W, H) { ctx.drawImage(img, 0, 0, W, H); }
+
+// 1つの図形を ctx に描画（座標は 0..1 正規化、W/H は描画先のピクセル寸法）
+function _peShapeDraw(ctx, s, W, H) {
+  ctx.save();
+  ctx.strokeStyle = s.color; ctx.fillStyle = s.color;
+  ctx.lineWidth = Math.max(1, (s.w||0.01) * W);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (s.tool === 'pen') {
+    if (s.pts && s.pts.length) {
+      ctx.beginPath(); ctx.moveTo(s.pts[0][0]*W, s.pts[0][1]*H);
+      for (let i=1;i<s.pts.length;i++) ctx.lineTo(s.pts[i][0]*W, s.pts[i][1]*H);
+      ctx.stroke();
+    }
+  } else if (s.tool === 'line') {
+    ctx.beginPath(); ctx.moveTo(s.x1*W, s.y1*H); ctx.lineTo(s.x2*W, s.y2*H); ctx.stroke();
+  } else if (s.tool === 'circle') {
+    if (s.r != null) {                         // 正円（タップで配置する●）
+      ctx.beginPath(); ctx.arc(s.x*W, s.y*H, Math.max(s.r*W,1), 0, Math.PI*2); ctx.fill();
+    } else {                                   // 旧データ（楕円）互換
+      const cx=(s.x1+s.x2)/2*W, cy=(s.y1+s.y2)/2*H;
+      const rx=Math.max(Math.abs(s.x2-s.x1)/2*W,1), ry=Math.max(Math.abs(s.y2-s.y1)/2*H,1);
+      ctx.beginPath(); ctx.ellipse(cx,cy,rx,ry,0,0,Math.PI*2); ctx.fill();
+    }
+  } else if (s.tool === 'arrow') {
+    const x1=s.x1*W,y1=s.y1*H,x2=s.x2*W,y2=s.y2*H;
+    ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    const ang=Math.atan2(y2-y1,x2-x1), head=Math.max(8, (s.w||0.01)*W*3.2);
+    ctx.beginPath();
+    ctx.moveTo(x2,y2); ctx.lineTo(x2-head*Math.cos(ang-Math.PI/7), y2-head*Math.sin(ang-Math.PI/7));
+    ctx.moveTo(x2,y2); ctx.lineTo(x2-head*Math.cos(ang+Math.PI/7), y2-head*Math.sin(ang+Math.PI/7));
+    ctx.stroke();
+  } else if (s.tool === 'text') {
+    const fpx=Math.max((s.size||0.03)*W, 6);
+    ctx.translate(s.x*W, s.y*H);
+    if (s.angle) ctx.rotate(s.angle);
+    ctx.font='bold '+fpx+'px '+_peFontFamily(s.font);
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.lineJoin='round';
+    ctx.strokeStyle='#ffffff'; ctx.lineWidth=Math.max(1, fpx*0.04); // 白い細い縁取り（約1px相当）
+    ctx.strokeText(s.text||'', 0, 0);
+    ctx.fillText(s.text||'', 0, 0);   // 本体（fillStyle = s.color）
+  }
+  ctx.restore();
+}
+
+// 元画像＋注釈を（元の縦横・最大2200px で）合成し dataURL を返す（注釈なしは null）
+function compositePhoto(photo) {
+  return new Promise((resolve) => {
+    if (!photo.ann || !photo.ann.length) { resolve(null); return; }
+    const im = new Image();
+    im.onload = () => {
+      const render = () => {
+        const res=_peImgRes(im);
+        const c=document.createElement('canvas'); c.width=res.w; c.height=res.h;
+        const ctx=c.getContext('2d');
+        ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
+        _peDrawPhoto(ctx, im, res.w, res.h);
+        photo.ann.forEach(s => _peShapeDraw(ctx,s,res.w,res.h));
+        let url; try { url=c.toDataURL('image/jpeg',0.92); } catch(e){ url=photo.src; }
+        resolve(url);
+      };
+      // テキストがある場合はWebフォント読込完了を待ってから焼き込む
+      const hasText = photo.ann.some(s => s.tool==='text');
+      if (hasText && document.fonts && document.fonts.ready) document.fonts.ready.then(render);
+      else render();
+    };
+    im.onerror = () => resolve(null);
+    im.src = photo.src;
+  });
+}
+
+// ===== 黒板（工事黒板）を画像に焼き込む =====
+// 黒板に出す有効な行（空行は除く）
+function boardActive(photo) { return photo.boardOn !== false && photo.kind !== 'plan'; }
+// 合成画像(注釈＋黒板)のキャッシュを無効化
+function invalidateFull(photo) { if (photo) photo.renderedFull = null; }
+
+// テキストをセル幅に収まる単一行になるようフォントを縮小（各行1行表示）
+function _fitFont(ctx, text, maxW, baseFs, weight) {
+  let f = baseFs;
+  ctx.font = `${weight} ${f}px "Yu Gothic","Meiryo","Hiragino Sans",sans-serif`;
+  while (f > 7 && ctx.measureText(String(text)).width > maxW) {
+    f -= 1; ctx.font = `${weight} ${f}px "Yu Gothic","Meiryo","Hiragino Sans",sans-serif`;
+  }
+  return f;
+}
+
+// 構造化黒板を ctx の指定の隅（photo.boardPos）に約1/3幅で描画（画像どおりのレイアウト）
+function _drawChalkboard(ctx, photo, W, H) {
+  const rows = getBoard(photo).rows;
+  if (!rows.length) return;
+  const margin = Math.round(W * 0.012);
+  const boardW = Math.round(W / 3); // 幅1/3（≒面積1/9）
+  const baseFs = Math.max(9, Math.round(boardW * 0.055));
+  const lineH = Math.round(baseFs * 1.6);
+  const padX = Math.round(boardW * 0.018);
+  // 各行の高さ（multi は段数ぶん）
+  const rowHeights = rows.map(row => {
+    const mult = row.find(c => c.t === 'multi');
+    const n = mult ? Math.max(1, (mult.v || []).length) : 1;
+    return n * lineH;
+  });
+  const totalH = rowHeights.reduce((s, h) => s + h, 0);
+  const pos = photo.boardPos || 'bl';
+  const x = pos.charAt(1) === 'l' ? margin : W - margin - boardW;
+  const y = pos.charAt(0) === 't' ? margin : H - margin - totalH;
+  // 板面＋木枠
+  ctx.fillStyle = '#20402e';
+  ctx.fillRect(x, y, boardW, totalH);
+  const bw = Math.max(2, Math.round(boardW * 0.012));
+  ctx.lineWidth = bw; ctx.strokeStyle = '#b07a3c';
+  ctx.strokeRect(x + bw / 2, y + bw / 2, boardW - bw, totalH - bw);
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  const ruleW = Math.max(1, Math.round(boardW * 0.004));
+  let cy = y;
+  rows.forEach((row, ri) => {
+    const rh = rowHeights[ri];
+    if (ri > 0) { // 行の上罫線
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = ruleW;
+      ctx.beginPath(); ctx.moveTo(x, cy + 0.5); ctx.lineTo(x + boardW, cy + 0.5); ctx.stroke();
+    }
+    let cx = x;
+    row.forEach((c, ci) => {
+      const cw = Math.round(boardW * (c.w || 0.2));
+      if (ci > 0) { // セル左の縦罫線
+        ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = ruleW;
+        ctx.beginPath(); ctx.moveTo(cx + 0.5, cy); ctx.lineTo(cx + 0.5, cy + rh); ctx.stroke();
+      }
+      const innerW = cw - padX * 2;
+      if (c.t === 'multi') {
+        ctx.fillStyle = '#fdfdf5';
+        const lines = (c.v && c.v.length) ? c.v : [''];
+        lines.forEach((s, li) => {
+          const f = _fitFont(ctx, s, innerW, baseFs, '400');
+          ctx.font = `400 ${f}px "Yu Gothic","Meiryo","Hiragino Sans",sans-serif`;
+          ctx.fillText(String(s || ''), cx + padX, cy + li * lineH + lineH / 2);
+        });
+      } else {
+        const isLabel = c.t === 'label';
+        ctx.fillStyle = isLabel ? '#eaf5d8' : '#fdfdf5';
+        const weight = isLabel ? '600' : '400';
+        const f = _fitFont(ctx, c.v || '', innerW, baseFs, weight);
+        ctx.font = `${weight} ${f}px "Yu Gothic","Meiryo","Hiragino Sans",sans-serif`;
+        ctx.fillText(String(c.v || ''), cx + padX, cy + rh / 2);
+      }
+      cx += cw;
+    });
+    cy += rh;
+  });
+  ctx.textAlign = 'left';
+}
+
+// 注釈＋黒板を焼き込んだ画像を生成（どちらも無ければ null）
+function compositePhotoFull(photo, forceBoard) {
+  return new Promise((resolve) => {
+    const hasAnn = photo.ann && photo.ann.length;
+    // forceBoard=true なら ON/OFF に関わらず黒板を焼き込む（台帳の黒板トグル用画像）
+    const hasBoard = forceBoard ? (photo.kind !== 'plan') : boardActive(photo);
+    if (!hasAnn && !hasBoard) { resolve(null); return; }
+    const im = new Image();
+    im.onload = () => {
+      const render = () => {
+        const res = _peImgRes(im);
+        const c = document.createElement('canvas'); c.width = res.w; c.height = res.h;
+        const ctx = c.getContext('2d');
+        ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+        _peDrawPhoto(ctx, im, res.w, res.h);
+        if (hasAnn) photo.ann.forEach(s => _peShapeDraw(ctx, s, res.w, res.h));
+        if (hasBoard) _drawChalkboard(ctx, photo, res.w, res.h);
+        let url; try { url = c.toDataURL('image/jpeg', 0.92); } catch (e) { url = photo.src; }
+        resolve(url);
+      };
+      const hasText = hasAnn && photo.ann.some(s => s.tool === 'text');
+      if ((hasText || hasBoard) && document.fonts && document.fonts.ready) document.fonts.ready.then(render);
+      else render();
+    };
+    im.onerror = () => resolve(null);
+    im.src = photo.src;
+  });
+}
+// 合成画像をキャッシュ付きで取得（注釈も黒板も無ければ null）
+async function ensureRenderedFull(photo) {
+  if (photo.renderedFull) return photo.renderedFull;
+  photo.renderedFull = await compositePhotoFull(photo);
+  return photo.renderedFull;
+}
+
+function openPhotoEditor(pin, index) {
+  const photo = pin.photos[index];
+  if (!photo) return;
+  const im = new Image();
+  im.onload = () => {
+    peState = {
+      pin, index, img: im,
+      ann: photo.ann ? JSON.parse(JSON.stringify(photo.ann)) : [],
+      tool: 'pen', color: PE_COLORS[0], wpx: PE_SIZE_DEF, font: 'gothic', cur: null, sel: null,
+      view: { scale:1, tx:0, ty:0 },
+    };
+    _pePointers.clear(); _pePinch=null; _peDrag=null;
+    document.getElementById('photo-editor').classList.add('open');
+    _pePreloadFonts();
+    _peBuildControls();
+    _peUpdateSelBar();
+    _peLayout();
+  };
+  im.src = photo.src;
+}
+function closePhotoEditor() {
+  document.getElementById('photo-editor').classList.remove('open');
+  peState = null; _pePointers.clear(); _pePinch=null; _peDrag=null;
+  _peUpdateSelBar();
+}
+
+// ズーム前の表示幅(px)
+function _peDispW() {
+  const cv=document.getElementById('pe-canvas');
+  const sc=(peState.view && peState.view.scale) || 1;
+  return (cv.getBoundingClientRect().width / sc) || cv.width || 1;
+}
+// サイズ(px, 画面基準) → 正規化(幅に対する割合)。線の太さ・●の半径に使う。
+function _peSizeFrac() { return peState.wpx / _peDispW(); }
+// 図形に「サイズ(px)」を適用（種類別：線=太さ / ●=半径 / 文字=フォント高）
+function _peSetShapeSize(s, px) {
+  const frac=px/_peDispW();
+  if (s.tool==='circle' && s.r!=null) s.r=frac;
+  else if (s.tool==='text') s.size=frac*2.4;
+  else s.w=frac; // pen / line / arrow
+}
+// 図形の現在サイズ → スライダー px（範囲内に丸める）
+function _pePxFromShape(s) {
+  let frac;
+  if (s.tool==='circle' && s.r!=null) frac=s.r;
+  else if (s.tool==='text') frac=(s.size||0.03)/2.4;
+  else frac=(s.w||0.01);
+  return Math.round(Math.max(PE_SIZE_MIN, Math.min(PE_SIZE_MAX, frac*_peDispW())));
+}
+
+function _peApplyView() {
+  const cv=document.getElementById('pe-canvas'); if(!cv||!peState) return;
+  const v=peState.view;
+  cv.style.transform = `translate(${v.tx}px, ${v.ty}px) scale(${v.scale})`;
+}
+function _peResetView() { if(peState){ peState.view={scale:1,tx:0,ty:0}; _peApplyView(); } }
+
+function _peLayout() {
+  if (!peState) return;
+  const cv=document.getElementById('pe-canvas');
+  const res=_peImgRes(peState.img);
+  // 内部解像度＝ネイティブ（最大2200）。表示サイズは指定せず、
+  // CSS(max-width/height:100%)に任せる＝縦横比が必ず維持され引き伸ばされない。
+  cv.width=res.w; cv.height=res.h;
+  cv.style.width=''; cv.style.height='';
+  _peResetView();
+  _peRedraw();
+}
+function _peRedraw() {
+  if (!peState) return;
+  const cv=document.getElementById('pe-canvas');
+  const ctx=cv.getContext('2d');
+  ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
+  ctx.clearRect(0,0,cv.width,cv.height);
+  _peDrawPhoto(ctx, peState.img, cv.width, cv.height);
+  peState.ann.forEach(s => _peShapeDraw(ctx,s,cv.width,cv.height));
+  if (peState.cur) _peShapeDraw(ctx,peState.cur,cv.width,cv.height);
+  if (peState.sel!=null && peState.ann[peState.sel]) _peDrawSelBox(ctx, peState.ann[peState.sel], cv.width, cv.height);
+}
+
+function _peBuildControls() {
+  if (!peState) return;
+  document.querySelectorAll('#photo-editor .pe-tool').forEach(b => {
+    b.classList.toggle('active', b.dataset.tool===peState.tool);
+    b.onclick = () => {
+      peState.tool=b.dataset.tool;
+      if (peState.tool!=='select') { peState.sel=null; _peUpdateSelBar(); }
+      _peBuildControls(); _peRedraw();
+    };
+  });
+  const selShape = (peState.sel!=null) ? peState.ann[peState.sel] : null;
+  // 色（選択中はその図形にも即適用。表示は対象の現在色）
+  const cw=document.getElementById('pe-colors'); cw.innerHTML='';
+  const curColor = selShape ? selShape.color : peState.color;
+  PE_COLORS.forEach(col => {
+    const b=document.createElement('button');
+    b.className='pe-color'+(col===curColor?' active':'');
+    b.style.background=col;
+    if (col==='#ffffff' || col==='#000000') b.style.border='2px solid #888'; // 白・黒は背景に同化するので枠線
+    b.onclick=()=>{ peState.color=col; if(selShape){ selShape.color=col; _peRedraw(); } _peBuildControls(); };
+    cw.appendChild(b);
+  });
+  // サイズ（選択中はその図形に適用。表示は対象の現在サイズ）
+  const sl=document.getElementById('pe-size');
+  const val=document.getElementById('pe-size-val');
+  if (sl) {
+    const curPx = selShape ? _pePxFromShape(selShape) : peState.wpx;
+    sl.min=PE_SIZE_MIN; sl.max=PE_SIZE_MAX; sl.value=curPx;
+    if (val) val.textContent = curPx+'px';
+    sl.oninput = () => {
+      const px=parseInt(sl.value,10)||PE_SIZE_DEF;
+      if (val) val.textContent=px+'px';
+      if (selShape) { _peSetShapeSize(selShape, px); _peRedraw(); }
+      else peState.wpx=px;
+    };
+  }
+  // フォント（テキスト選択中 or テキストツール時のみ表示）
+  const fw=document.getElementById('pe-fonts');
+  if (fw) {
+    const isTextCtx = (peState.tool==='text') || (selShape && selShape.tool==='text');
+    fw.style.display = isTextCtx ? '' : 'none';
+    fw.innerHTML='';
+    if (isTextCtx) {
+      const curFont = (selShape && selShape.tool==='text') ? (selShape.font||'gothic') : peState.font;
+      PE_FONTS.forEach(f => {
+        const b=document.createElement('button');
+        b.className='pe-font'+(f.key===curFont?' active':'');
+        b.textContent=f.label; b.style.fontFamily=_peFontFamily(f.key);
+        b.onclick=()=>{ peState.font=f.key; if(selShape && selShape.tool==='text'){ selShape.font=f.key; _peRedraw(); } _peBuildControls(); };
+        fw.appendChild(b);
+      });
+    }
+  }
+}
+
+function peUndo() { if (peState && peState.ann.length) { peState.ann.pop(); peState.sel=null; _peUpdateSelBar(); _peBuildControls(); _peRedraw(); } }
+function peClear() { if (peState && peState.ann.length && confirm('描いた線をすべて消しますか？')) { peState.ann=[]; peState.sel=null; _peUpdateSelBar(); _peBuildControls(); _peRedraw(); } }
+
+// ----- オブジェクト選択（移動 / 複製 / 削除） -----
+function _peUpdateSelBar() {
+  const bar=document.getElementById('pe-selbar');
+  if (bar) bar.classList.toggle('show', !!(peState && peState.sel!=null));
+}
+function _peDistSeg(px,py,x1,y1,x2,y2) {
+  const dx=x2-x1, dy=y2-y1; const L2=dx*dx+dy*dy;
+  let t = L2 ? ((px-x1)*dx+(py-y1)*dy)/L2 : 0;
+  t=Math.max(0,Math.min(1,t));
+  return Math.hypot(px-(x1+t*dx), py-(y1+t*dy));
+}
+function _peHitTest(x,y) {
+  const cv=document.getElementById('pe-canvas'); const W=cv.width, H=cv.height;
+  const px=x*W, py=y*H, tol=0.03*W;
+  for (let i=peState.ann.length-1; i>=0; i--) {
+    const s=peState.ann[i]; const lw=(s.w||0.01)*W;
+    if (s.tool==='circle') {
+      if (s.r!=null) { if (Math.hypot(px-s.x*W, py-s.y*H) <= s.r*W+tol) return i; }
+      else {
+        const cx=(s.x1+s.x2)/2*W, cy=(s.y1+s.y2)/2*H;
+        const rx=Math.abs(s.x2-s.x1)/2*W+tol, ry=Math.abs(s.y2-s.y1)/2*H+tol;
+        const nx=(px-cx)/(rx||1), ny=(py-cy)/(ry||1);
+        if (nx*nx+ny*ny <= 1) return i;
+      }
+    } else if (s.tool==='pen') {
+      if (s.pts.length===1) { if (Math.hypot(px-s.pts[0][0]*W, py-s.pts[0][1]*H)<=tol+lw/2) return i; }
+      for (let k=1;k<s.pts.length;k++) {
+        if (_peDistSeg(px,py, s.pts[k-1][0]*W,s.pts[k-1][1]*H, s.pts[k][0]*W,s.pts[k][1]*H) <= tol+lw/2) return i;
+      }
+    } else if (s.tool==='text') {
+      const fpx=(s.size||0.03)*W, tw=(s.text?s.text.length:1)*fpx*0.6, th=fpx;
+      if (Math.abs(px-s.x*W)<=tw/2+tol && Math.abs(py-s.y*H)<=th/2+tol) return i;
+    } else { // line / arrow
+      if (_peDistSeg(px,py, s.x1*W,s.y1*H, s.x2*W,s.y2*H) <= tol+lw/2) return i;
+    }
+  }
+  return null;
+}
+function _peTranslateShape(s, orig, dx, dy) {
+  if (s.tool==='pen') s.pts = orig.pts.map(p => [p[0]+dx, p[1]+dy]);
+  else if (s.tool==='text') { s.x=orig.x+dx; s.y=orig.y+dy; }
+  else if (s.tool==='circle' && orig.r!=null) { s.x=orig.x+dx; s.y=orig.y+dy; }
+  else { s.x1=orig.x1+dx; s.y1=orig.y1+dy; s.x2=orig.x2+dx; s.y2=orig.y2+dy; }
+}
+// 中心(cxN,cyN)基準で 拡大(scale)・回転(ang) を適用（ピクセル空間で計算）
+function _peApplyTransform(s, orig, cxN, cyN, scale, ang, W, H) {
+  const cx=cxN*W, cy=cyN*H, cosA=Math.cos(ang), sinA=Math.sin(ang);
+  const tp=(nx,ny)=>{ let px=nx*W-cx, py=ny*H-cy; px*=scale; py*=scale; const rx=px*cosA-py*sinA, ry=px*sinA+py*cosA; return [(rx+cx)/W,(ry+cy)/H]; };
+  if (s.tool==='pen') { s.pts=orig.pts.map(p=>tp(p[0],p[1])); s.w=(orig.w||0.01)*scale; }
+  else if (s.tool==='text') { const [nx,ny]=tp(orig.x,orig.y); s.x=nx; s.y=ny; s.size=(orig.size||0.03)*scale; s.angle=(orig.angle||0)+ang; }
+  else if (s.tool==='circle' && orig.r!=null) { const [nx,ny]=tp(orig.x,orig.y); s.x=nx; s.y=ny; s.r=orig.r*scale; }
+  else { const a=tp(orig.x1,orig.y1), b=tp(orig.x2,orig.y2); s.x1=a[0];s.y1=a[1];s.x2=b[0];s.y2=b[1]; s.w=(orig.w||0.01)*scale; }
+  s.rot=(orig.rot||0)+ang; // 作成時(水平)からの絶対回転角を保持（表示用）
+}
+// キャンバス内部px / 画面px の比（ハンドルを画面上で一定サイズにするため）
+function _peDispScale() {
+  const cv=document.getElementById('pe-canvas');
+  const sc=(peState.view&&peState.view.scale)||1;
+  const dispW=(cv.getBoundingClientRect().width/sc)||cv.width||1;
+  return cv.width/dispW;
+}
+// 選択図形のハンドル位置（ピクセル）
+function _peSelHandles(s) {
+  const cv=document.getElementById('pe-canvas'); const W=cv.width, H=cv.height;
+  const b=_peShapeBBox(s); const k=_peDispScale();
+  const pad=Math.max(8*k, (s.w||0)*W/2+4);
+  const bx1=b.x1*W-pad, by1=b.y1*H-pad, bx2=b.x2*W+pad, by2=b.y2*H+pad;
+  return { k, bx1, by1, bx2, by2, scale:{x:bx2,y:by2}, rotate:{x:(bx1+bx2)/2, y:by2+30*k} };
+}
+// テキスト配置（タップ → 入力 → 選択状態に）
+function _peAddText(x,y) {
+  const t=window.prompt('テキストを入力'); if (t==null || t==='') return;
+  peState.ann.push({tool:'text', color:peState.color, x, y, size:_peSizeFrac()*2.4, angle:0, font:peState.font, text:t});
+  peState.sel=peState.ann.length-1; peState.tool='select';
+  _peBuildControls(); _peUpdateSelBar(); _peBuildControls(); _peRedraw();
+}
+function _peShapeBBox(s) { // 0..1 正規化の {x1,y1,x2,y2}
+  if (s.tool==='pen') {
+    let a=1,b=1,c=0,d=0; s.pts.forEach(p=>{a=Math.min(a,p[0]);b=Math.min(b,p[1]);c=Math.max(c,p[0]);d=Math.max(d,p[1]);});
+    return {x1:a,y1:b,x2:c,y2:d};
+  } else if (s.tool==='circle' && s.r!=null) {
+    return {x1:s.x-s.r, y1:s.y-s.r, x2:s.x+s.r, y2:s.y+s.r};
+  } else if (s.tool==='text') {
+    const cv=document.getElementById('pe-canvas'); const W=cv.width, H=cv.height;
+    const fpx=(s.size||0.03)*W, tw=(s.text?s.text.length:1)*fpx*0.6, th=fpx;
+    const hwn=(tw/2)/W, hhn=(th/2)/H;
+    return {x1:s.x-hwn, y1:s.y-hhn, x2:s.x+hwn, y2:s.y+hhn};
+  } else {
+    return {x1:Math.min(s.x1,s.x2), y1:Math.min(s.y1,s.y2), x2:Math.max(s.x1,s.x2), y2:Math.max(s.y1,s.y2)};
+  }
+}
+function _peDrawSelBox(ctx, s, W, H) {
+  const h=_peSelHandles(s); const k=h.k;
+  ctx.save();
+  ctx.strokeStyle='#00e5ff'; ctx.fillStyle='#00e5ff'; ctx.lineWidth=Math.max(1.5, 1.5*k);
+  ctx.setLineDash([6*k, 4*k]);
+  ctx.strokeRect(h.bx1, h.by1, h.bx2-h.bx1, h.by2-h.by1);
+  ctx.setLineDash([]);
+  // 回転ハンドルへの軸
+  ctx.beginPath(); ctx.moveTo((h.bx1+h.bx2)/2, h.by2); ctx.lineTo(h.rotate.x, h.rotate.y); ctx.stroke();
+  const r=9*k;
+  ctx.beginPath(); ctx.arc(h.rotate.x, h.rotate.y, r, 0, Math.PI*2); ctx.fill();   // 回転○
+  ctx.fillRect(h.scale.x-r, h.scale.y-r, r*2, r*2);                                 // 拡大縮小□
+  // 回転中は角度バッジを回転ハンドル上に表示
+  if (peState._rotDeg!=null) {
+    const txt=(peState._rotDeg>0?'+':'')+peState._rotDeg+'°';
+    ctx.font='bold '+(13*k)+'px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    const tw=ctx.measureText(txt).width;
+    const bx=(h.bx1+h.bx2)/2, by=h.by1-18*k; // 角度はオブジェクトの上に表示（下のレバーと重ならない）
+    ctx.fillStyle='rgba(0,0,0,0.7)'; ctx.fillRect(bx-tw/2-6*k, by-11*k, tw+12*k, 22*k);
+    ctx.fillStyle='#fff'; ctx.fillText(txt, bx, by);
+  }
+  ctx.restore();
+}
+function _peSelectDown(x,y) {
+  const cv=document.getElementById('pe-canvas'); const W=cv.width, H=cv.height;
+  // 既に選択中なら、まずハンドル（拡大□/回転○）を判定
+  if (peState.sel!=null && peState.ann[peState.sel]) {
+    const s=peState.ann[peState.sel]; const h=_peSelHandles(s);
+    const px=x*W, py=y*H, tol=20*h.k;
+    const b=_peShapeBBox(s); const cxN=(b.x1+b.x2)/2, cyN=(b.y1+b.y2)/2;
+    if (Math.hypot(px-h.rotate.x, py-h.rotate.y)<=tol) {
+      _peDrag={mode:'rotate', idx:peState.sel, orig:JSON.parse(JSON.stringify(s)), cxN, cyN, startAngle:Math.atan2(py-cyN*H, px-cxN*W)};
+      return;
+    }
+    if (Math.hypot(px-h.scale.x, py-h.scale.y)<=tol) {
+      _peDrag={mode:'scale', idx:peState.sel, orig:JSON.parse(JSON.stringify(s)), cxN, cyN, startDist:Math.hypot(px-cxN*W, py-cyN*H)||1};
+      return;
+    }
+  }
+  const idx=_peHitTest(x,y);
+  peState.sel = idx;
+  _peDrag = (idx!=null) ? { mode:'move', idx, sx:x, sy:y, orig: JSON.parse(JSON.stringify(peState.ann[idx])) } : null;
+  _peUpdateSelBar(); _peBuildControls(); _peRedraw();
+}
+function peDeselect() { if (peState) { peState.sel=null; _peDrag=null; _peUpdateSelBar(); _peBuildControls(); _peRedraw(); } }
+function peDeleteSel() {
+  if (peState && peState.sel!=null) { peState.ann.splice(peState.sel,1); peState.sel=null; _peDrag=null; _peUpdateSelBar(); _peBuildControls(); _peRedraw(); }
+}
+function peCopySel() {
+  if (!peState || peState.sel==null) return;
+  const dup = JSON.parse(JSON.stringify(peState.ann[peState.sel]));
+  _peTranslateShape(dup, JSON.parse(JSON.stringify(dup)), 0.03, 0.03); // 少しずらす
+  peState.ann.push(dup); peState.sel = peState.ann.length-1;
+  _peUpdateSelBar(); _peBuildControls(); _peRedraw();
+}
+
+function _peXY(e) {
+  const cv=document.getElementById('pe-canvas');
+  const r=cv.getBoundingClientRect(); // CSS transform(ズーム/パン)が反映される
+  let x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height;
+  return [Math.max(0,Math.min(1,x)), Math.max(0,Math.min(1,y))];
+}
+
+// ----- ピンチ拡大縮小 / パン -----
+function _peTwoPts() { return [..._pePointers.values()].slice(0,2); }
+function _peStartPinch() {
+  const [p1,p2]=_peTwoPts(); if (!p1||!p2) return;
+  _pePinch = {
+    dist: Math.hypot(p1.x-p2.x, p1.y-p2.y) || 1,
+    mid: {x:(p1.x+p2.x)/2, y:(p1.y+p2.y)/2},
+    scale0: peState.view.scale, tx0: peState.view.tx, ty0: peState.view.ty,
+  };
+}
+function _peDoPinch() {
+  if (!_pePinch) { _peStartPinch(); return; }
+  const [p1,p2]=_peTwoPts(); if(!p1||!p2) return;
+  const dist=Math.hypot(p1.x-p2.x,p1.y-p2.y);
+  const mid={x:(p1.x+p2.x)/2,y:(p1.y+p2.y)/2};
+  let sc=Math.max(1, Math.min(8, _pePinch.scale0 * (dist/_pePinch.dist)));
+  peState.view.scale=sc;
+  peState.view.tx=_pePinch.tx0 + (mid.x-_pePinch.mid.x);
+  peState.view.ty=_pePinch.ty0 + (mid.y-_pePinch.mid.y);
+  if (sc<=1.001) { peState.view.tx=0; peState.view.ty=0; }
+  _peApplyView();
+}
+
+function _peDown(e) {
+  if (!peState) return;
+  e.preventDefault();
+  _pePointers.set(e.pointerId, {x:e.clientX,y:e.clientY});
+  try { e.target.setPointerCapture(e.pointerId); } catch(_){}
+  if (_pePointers.size>=2) { peState.cur=null; _peDrag=null; _peStartPinch(); _peRedraw(); return; }
+  const [x,y]=_peXY(e);
+  if (peState.tool==='select') { _peSelectDown(x,y); return; }
+  if (peState.tool==='text') { _peAddText(x,y); return; }
+  if (peState.tool==='circle') {
+    peState.cur = {tool:'circle', color:peState.color, x, y, r:_peSizeFrac()};   // タップで正円●
+  } else if (peState.tool==='pen') {
+    peState.cur = {tool:'pen', color:peState.color, w:_peSizeFrac(), pts:[[x,y]]};
+  } else {
+    peState.cur = {tool:peState.tool, color:peState.color, w:_peSizeFrac(), x1:x,y1:y,x2:x,y2:y};
+  }
+  _peRedraw();
+}
+function _peMove(e) {
+  if (!peState) return;
+  if (_pePointers.has(e.pointerId)) _pePointers.set(e.pointerId, {x:e.clientX,y:e.clientY});
+  if (_pePointers.size>=2) { e.preventDefault(); _peDoPinch(); return; }
+  if (peState.tool==='select') {
+    if (_peDrag) {
+      e.preventDefault();
+      const [mx,my]=_peXY(e);
+      const cv=document.getElementById('pe-canvas'); const W=cv.width, H=cv.height;
+      const s=peState.ann[_peDrag.idx];
+      if (_peDrag.mode==='move') {
+        _peTranslateShape(s, _peDrag.orig, mx-_peDrag.sx, my-_peDrag.sy);
+      } else if (_peDrag.mode==='scale') {
+        let sc=(Math.hypot(mx*W-_peDrag.cxN*W, my*H-_peDrag.cyN*H) / _peDrag.startDist);
+        sc=Math.max(0.1, Math.min(12, sc));
+        _peApplyTransform(s, _peDrag.orig, _peDrag.cxN, _peDrag.cyN, sc, 0, W, H);
+      } else if (_peDrag.mode==='rotate') {
+        const ang=Math.atan2(my*H-_peDrag.cyN*H, mx*W-_peDrag.cxN*W) - _peDrag.startAngle;
+        _peApplyTransform(s, _peDrag.orig, _peDrag.cxN, _peDrag.cyN, 1, ang, W, H);
+        let deg=(s.rot||0)*180/Math.PI; deg=((deg+180)%360+360)%360-180; // 水平=0°、-180〜180
+        peState._rotDeg=Math.round(deg);
+      }
+      _peRedraw();
+    }
+    return;
+  }
+  if (!peState.cur) return;
+  e.preventDefault();
+  const [x,y]=_peXY(e);
+  if (peState.cur.tool==='pen') {
+    const p=peState.cur.pts, last=p[p.length-1];
+    if (!last || Math.hypot(x-last[0], y-last[1])>0.003) p.push([x,y]);
+  } else if (peState.cur.tool==='circle') {
+    peState.cur.x=x; peState.cur.y=y;     // タップ位置へ●を配置（押したままで微調整可）
+  } else { peState.cur.x2=x; peState.cur.y2=y; }
+  _peRedraw();
+}
+function _peUp(e) {
+  if (!peState) return;
+  _pePointers.delete(e.pointerId);
+  if (_pePinch && _pePointers.size<2) _pePinch=null;
+  if (_pePointers.size>=2) { _peStartPinch(); return; }
+  if (peState.tool==='select') { _peDrag=null; peState._rotDeg=null; _peBuildControls(); return; }
+  if (!peState.cur) return;
+  const s=peState.cur; peState.cur=null;
+  let keep;
+  if (s.tool==='pen') keep=s.pts.length>1;
+  else if (s.tool==='circle') keep=true;   // タップで●を必ず配置
+  else keep=Math.hypot(s.x2-s.x1, s.y2-s.y1)>0.01;
+  if (keep) peState.ann.push(s);
+  _peRedraw();
+}
+function _peWheel(e) {
+  if (!peState) return;
+  e.preventDefault();
+  let sc=Math.max(1, Math.min(8, peState.view.scale * (e.deltaY<0 ? 1.1 : 1/1.1)));
+  peState.view.scale=sc;
+  if (sc<=1.001) { peState.view.tx=0; peState.view.ty=0; }
+  _peApplyView();
+}
+
+async function savePhotoEditor() {
+  if (!peState) return;
+  const photo = peState.pin.photos[peState.index];
+  photo.ann = peState.ann;
+  photo.rendered = await compositePhoto(photo); // 注釈なしなら null（元画像にフォールバック）
+  invalidateFull(photo); // 注釈が変わったので黒板入り合成を作り直す
+  await save();
+  if (typeof _editingPin !== 'undefined' && _editingPin && _editingPin.id===peState.pin.id) renderPinPhotos(_editingPin);
+  closePhotoEditor();
+}
+
+// キャンバスのポインタ操作を1回だけ登録
+(function setupPhotoEditor(){
+  const cv=document.getElementById('pe-canvas');
+  if (!cv) return;
+  cv.addEventListener('pointerdown', _peDown);
+  cv.addEventListener('pointermove', _peMove);
+  cv.addEventListener('pointerup', _peUp);
+  cv.addEventListener('pointercancel', _peUp);
+  cv.addEventListener('wheel', _peWheel, {passive:false});
+  cv.addEventListener('dblclick', (e)=>{ e.preventDefault(); _peResetView(); });
+  window.addEventListener('resize', () => { if (peState) _peLayout(); });
+})();
+
+function vDist(t) {
+  const dx = t[0].clientX - t[1].clientX, dy = t[0].clientY - t[1].clientY;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+
+function setupViewerGestures() {
+  const viewer = document.getElementById('photo-viewer');
+
+  viewer.addEventListener('touchstart', (e) => {
+    if (e.touches.length === 2) {
+      vG.active = true; vG.mode = 'pinch';
+      vG.startDist = vDist(e.touches);
+      vG.startScale = vT.scale;
+      vG.startTX = vT.x; vG.startTY = vT.y;
+      e.preventDefault();
+    } else if (e.touches.length === 1) {
+      // ダブルタップでリセット
+      const now = Date.now();
+      if (now - vG.lastTap < 300) { vT = { scale: 1, x: 0, y: 0 }; applyViewerTransform(); }
+      vG.lastTap = now;
+      if (vT.scale > 1) {
+        vG.active = true; vG.mode = 'pan';
+        vG.startX = e.touches[0].clientX; vG.startY = e.touches[0].clientY;
+        vG.startTX = vT.x; vG.startTY = vT.y;
+      }
+    }
+  }, { passive: false });
+
+  viewer.addEventListener('touchmove', (e) => {
+    if (!vG.active) return;
+    if (vG.mode === 'pinch' && e.touches.length === 2) {
+      e.preventDefault();
+      const dist = vDist(e.touches);
+      vT.scale = Math.max(1, Math.min(8, vG.startScale * dist / vG.startDist));
+      applyViewerTransform();
+    } else if (vG.mode === 'pan' && e.touches.length === 1) {
+      e.preventDefault();
+      vT.x = vG.startTX + (e.touches[0].clientX - vG.startX);
+      vT.y = vG.startTY + (e.touches[0].clientY - vG.startY);
+      applyViewerTransform();
+    }
+  }, { passive: false });
+
+  viewer.addEventListener('touchend', (e) => {
+    if (e.touches.length === 0) {
+      vG.active = false; vG.mode = null;
+      if (vT.scale <= 1) { vT = { scale: 1, x: 0, y: 0 }; applyViewerTransform(); }
+    }
+  });
+}
+
+// ========== EXPORT ==========
+function showExportModal() {
+  openModal('export-modal');
+}
+
+// 全データ（フォルダ・図面・ピン・写真・メモ）を1つのJSONファイルに書き出す＝バックアップ。
+function exportData() {
+  const payload = {
+    app: 'genba-inspection',
+    version: 3,
+    exportedAt: new Date().toISOString(),
+    folders: state.folders,
+    floors: state.floors,
+  };
+  const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  const stamp = new Date().toLocaleDateString('ja-JP').replace(/\//g, '-');
+  a.download = `検査データ_${stamp}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  closeModal('export-modal');
+}
+
+function triggerImport() {
+  document.getElementById('import-input').click();
+}
+
+// ---- 工事写真台帳アプリ用の書き出し ----
+// 工事写真台帳.html の取り込み形式 { version:4, pages:[{title, cells:[3個]}], labelPct }
+// に合わせて出力する。1セル=写真1枚＋右側の表。ページは必ず3セル。
+function _ledgerRows(pairs) {
+  // pairs(最大12) を {label,value,labelAlign,valueAlign} ×12 に整える
+  const rows = [];
+  for (let i = 0; i < 12; i++) {
+    const p = pairs[i] || ['', ''];
+    rows.push({ label: p[0], value: p[1], labelAlign: {}, valueAlign: {} });
+  }
+  return rows;
+}
+function _ledgerEmptyCell() {
+  return { image: null, rows: _ledgerRows([]), merges: [] };
+}
+// imgs = { plain:黒板なし画像, board:黒板あり画像, on:初期で黒板を出すか }
+function _ledgerPhotoCell(photo, imgs) {
+  const rows = _ledgerRows(boardToPairs(photo)); // 黒板データをそのままコメント欄へ
+  return {
+    image: imgs.on ? imgs.board : imgs.plain, // 初期表示
+    imgBoard: imgs.board,   // 黒板あり（台帳のトグルON用）
+    imgPlain: imgs.plain,   // 黒板なし（台帳のトグルOFF用）
+    boardOn: imgs.on,       // 初期のON/OFF
+    rows, merges: [],
+  };
+}
+
+// 台帳で注釈を直せるように、注釈が有る写真だけ「注釈を焼き込む前の画像（黒板なし・黒板あり）」と注釈そのものを足す。
+// 台帳は図形がすべて同じ見た目で写せる時だけこれを使い、写せなければ今までどおり image / imgBoard / imgPlain を使う。
+// 既存の項目は変えない（rawAnn を読まない台帳でも今までどおり読める）
+function _imgDims(src) {
+  return new Promise(resolve => {
+    const im = new Image();
+    im.onload = () => resolve({ w: im.naturalWidth, h: im.naturalHeight, res: _peImgRes(im) });
+    im.onerror = () => resolve(null);
+    im.src = src;
+  });
+}
+// 黒板の位置（_drawChalkboard と同じ計算。写真の縦横に対する 0..1 の [x, y, 幅, 高さ]。黒板が無ければ null）
+function _chalkboardRectN(photo, W, H) {
+  const rows = getBoard(photo).rows;
+  if (!rows.length) return null;
+  const margin = Math.round(W * 0.012);
+  const boardW = Math.round(W / 3);
+  const baseFs = Math.max(9, Math.round(boardW * 0.055));
+  const lineH = Math.round(baseFs * 1.6);
+  const totalH = rows.reduce((sum, row) => {
+    const mult = row.find(c => c.t === 'multi');
+    return sum + (mult ? Math.max(1, (mult.v || []).length) : 1) * lineH;
+  }, 0);
+  const pos = photo.boardPos || 'bl';
+  const x = pos.charAt(1) === 'l' ? margin : W - margin - boardW;
+  const y = pos.charAt(0) === 't' ? margin : H - margin - totalH;
+  return [x / W, y / H, boardW / W, totalH / H];
+}
+async function _ledgerRawAnn(photo, isPlan) {
+  if (!photo.ann || !photo.ann.length || !photo.src) return null;
+  const dim = await _imgDims(photo.src);
+  if (!dim || !dim.w || !dim.h) return null;
+  let board = photo.src, boardRect = null;
+  if (!isPlan) {
+    board = await compositePhotoFull(Object.assign({}, photo, { ann: [] }), true); // 黒板だけ焼き込む
+    if (!board) return null;
+    boardRect = _chalkboardRectN(photo, dim.res.w, dim.res.h);
+  }
+  return { ann: JSON.parse(JSON.stringify(photo.ann)), plain: photo.src, board, w: dim.w, h: dim.h, boardRect };
+}
+
+// ---- 帳票一式（検査表＋写真帳）用の追加項目 ikkatsu / cells[].meta ----
+// 既存の項目は変えずに足すだけ（読まない台帳でも今までどおり読める）。
+// 撮影日＝黒板の「日付」（'YYYY/MM/DD'）を '2026/12/9' の形（0埋めなし）へ。無ければ ''
+function _ikkatsuDate(photo) {
+  if (photo.kind === 'plan' || !photo.board) return '';
+  const m = String(boardDateValue(getBoard(photo)) || '').match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);
+  return m ? (m[1] + '/' + Number(m[2]) + '/' + Number(m[3])) : '';
+}
+// 写真ごとのメモ（旧 photo.comment ／旧 photo.rows の値）。無ければ ''
+function _ikkatsuPhotoMemo(photo) {
+  const c = String(photo.comment || '').trim();
+  if (c) return c;
+  if (Array.isArray(photo.rows)) {
+    return photo.rows.map(r => String((r && r[1]) || '').trim()).filter(Boolean).join(' / ');
+  }
+  return '';
+}
+// 図面の画像（floor.imageData。PDF も取り込み時に画像化済み）。長辺 4000 画素を超える時だけ縮める
+async function _ikkatsuPlan(floor) {
+  const src = floor.imageData;
+  if (!src) return null;
+  const im = await new Promise(resolve => {
+    const i = new Image();
+    i.onload = () => resolve(i);
+    i.onerror = () => resolve(null);
+    i.src = src;
+  });
+  if (!im || !im.naturalWidth || !im.naturalHeight) return null;
+  const w0 = im.naturalWidth, h0 = im.naturalHeight, MAX = 4000;
+  const m = Math.max(w0, h0);
+  if (m <= MAX) return { src, w: w0, h: h0 };
+  const w = Math.round(w0 * MAX / m), h = Math.round(h0 * MAX / m);
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+  ctx.drawImage(im, 0, 0, w, h);
+  const isJpeg = /^data:image\/jpe?g/i.test(src);
+  return { src: isJpeg ? cv.toDataURL('image/jpeg', 0.9) : cv.toDataURL('image/png'), w, h };
+}
+async function _ikkatsuData(floor) {
+  const ff = floorForm(floor);
+  const d = {
+    v: 1,
+    place: floor.name || '',
+    plan: await _ikkatsuPlan(floor),
+    // ピンの x・y は取り込み時から図面画像に対する 0..1 の割合（createPin / renderPins）なのでそのまま
+    pins: (floor.pins || []).map(pin => ({
+      num: pin.num,
+      x: pin.x,
+      y: pin.y,
+      status: pin.status || '',
+      comment: String(pin.memo || ''),
+    })),
+  };
+  if (ff) { // 帳票の種類と共通の欄。台帳アプリはこれを見て帳票を選ぶ
+    d.form = { type: ff.type, name: ff.name || '', date: _dateNoPad(ff.date), allOk: !!ff.allOk };
+    (floor.pins || []).forEach((pin, i) => { d.pins[i].form = pinFormRow(floor, pin); });
+  }
+  return d;
+}
+
+async function exportForLedger() {
+  const floor = getFloor(state.currentFloorId);
+  if (!floor) { alert('図面がありません'); return; }
+
+  // 各写真について「黒板なし」「黒板あり」の2種類の画像を用意してセル化する
+  const cells = [];
+  for (const pin of floor.pins) {
+    let seq = 0;
+    for (const photo of (pin.photos || [])) {
+      seq++;
+      const isPlan = photo.kind === 'plan';
+      let plain = photo.rendered;
+      if (!plain) plain = (photo.ann && photo.ann.length) ? ((await compositePhoto(photo)) || photo.src) : photo.src;
+      const board = isPlan ? plain : ((await compositePhotoFull(photo, true)) || plain);
+      const cell = _ledgerPhotoCell(photo, { plain, board, on: boardActive(photo) });
+      const rawAnn = await _ledgerRawAnn(photo, isPlan);
+      if (rawAnn) cell.rawAnn = rawAnn;
+      cell.meta = {
+        pinNum: pin.num,
+        seq,
+        date: _ikkatsuDate(photo),
+        place: floor.name || '',
+        comment: _ikkatsuPhotoMemo(photo) || String(pin.memo || ''),
+      };
+      if (floorForm(floor)) cell.meta.form = formOutput(floor, pin, photo);
+      cells.push(cell);
+    }
+  }
+  if (cells.length === 0) { alert('写真がありません。ピンに写真を撮ってから書き出してください。'); return; }
+
+  // 3セル/ページに詰める。最後のページは空セルで埋める。
+  const pages = [];
+  for (let i = 0; i < cells.length; i += 3) {
+    const group = cells.slice(i, i + 3);
+    while (group.length < 3) group.push(_ledgerEmptyCell());
+    pages.push({ title: floor.name, cells: group });
+  }
+
+  const data = { version: 4, pages, labelPct: 25, ikkatsu: await _ikkatsuData(floor) };
+  const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `写真台帳_${floor.name}_${new Date().toLocaleDateString('ja-JP').replace(/\//g, '-')}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+  closeModal('export-modal');
+  alert('工事写真台帳用ファイルを書き出しました。\n「工事写真台帳」アプリを開き、「📂 データ読込」でこのファイルを取り込んでください。' + (floorForm(floor) ? '\n「' + FORM_TYPES[floorForm(floor).type].name + '」の帳票ができます。' : ''));
+}
+
+// バックアップJSONを読み込んで復元する（現在のデータを置き換え）。
+async function handleImportFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    const folders = Array.isArray(data.folders) ? data.folders : [];
+    const floors = data.floors;
+    if (!Array.isArray(floors)) throw new Error('ファイルの形式が違います');
+
+    const ok = confirm(
+      `読み込むデータ：図面 ${floors.length}件 / フォルダ ${folders.length}件\n\n` +
+      `今の端末のデータを、このファイルの内容で置き換えますか？\n（現在のデータは消えます。先に「保存」でバックアップ推奨）`
+    );
+    if (!ok) { input.value = ''; return; }
+
+    state.folders = folders;
+    state.floors = floors;
+    _normalizeFloors();
+    state.currentFolderId = null;
+    await save();
+
+    renderFolderTabs();
+    renderFloorTabs();
+    const visible = visibleFloors();
+    if (visible.length > 0) {
+      selectFloor(visible[0].id);
+    } else {
+      state.currentFloorId = null;
+      showNoPlan();
+      updateSummary();
+    }
+    closeModal('export-modal');
+    alert('読み込みが完了しました。');
+  } catch (e) {
+    alert('読み込みに失敗しました：' + ((e && e.message) ? e.message : e));
+  }
+  input.value = '';
+}
+
+function exportReport() {
+  const floor = getFloor(state.currentFloorId);
+  if (!floor) { alert('図面がありません'); return; }
+
+  const lines = [`【現場検査レポート】`, `図面: ${floor.name}`, `出力日: ${new Date().toLocaleString('ja-JP')}`, ``];
+  const ok = floor.pins.filter(p=>p.status==='ok').length;
+  const ng = floor.pins.filter(p=>p.status==='ng').length;
+  const chk = floor.pins.filter(p=>p.status==='check').length;
+  lines.push(`ピン総数: ${floor.pins.length}件 / OK:${ok} / NG:${ng} / 要確認:${chk}`, ``);
+
+  floor.pins.forEach(pin => {
+    lines.push(`--- ピン #${pin.num} ---`);
+    lines.push(`状態: ${statusLabel(pin.status)}`);
+    lines.push(`写真: ${pin.photos.length}枚`);
+    if (pin.memo) lines.push(`メモ: ${pin.memo}`);
+    lines.push('');
+  });
+
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `検査レポート_${floor.name}_${new Date().toLocaleDateString('ja-JP').replace(/\//g,'-')}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+  closeModal('export-modal');
+}
+
+// ========== START ==========
+init();
+</script>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+</script>
+</body>
+</html>
