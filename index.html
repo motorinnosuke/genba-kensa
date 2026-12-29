@@ -500,86 +500,18 @@
   }
   #photo-editor.open { display: flex; }
   .pe-topbar {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    padding: calc(8px + var(--safe-top)) 12px 8px; background: #1b1b1b; color: #fff;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
+    padding: calc(3px + var(--safe-top)) 8px 3px; background: #1b1b1b; color: #fff;
   }
-  .pe-topbar .pe-title { font-size: 14px; font-weight: 600; }
+  .pe-topbar .pe-title { font-size: 13px; font-weight: 600; }
   .pe-topbar button {
-    background: rgba(255,255,255,0.12); border: none; color: #fff;
-    padding: 8px 14px; border-radius: 8px; font-size: 14px; cursor: pointer;
+    height: 32px; background: rgba(255,255,255,0.12); border: none; color: #fff;
+    padding: 0 14px; border-radius: 8px; font-size: 13px; cursor: pointer;
   }
   .pe-topbar .pe-save { background: var(--accent); font-weight: 600; }
-  .pe-canvas-wrap {
-    flex: 1; display: flex; align-items: center; justify-content: center;
-    overflow: hidden; min-height: 0; position: relative;
-  }
-  #pe-canvas {
-    touch-action: none; background: #111; max-width: 100%; max-height: 100%;
-    transform-origin: center center; will-change: transform;
-  }
-  .pe-toolbar {
-    background: #1b1b1b; padding: 8px 10px calc(8px + var(--safe-bottom));
-    display: flex; flex-direction: column; gap: 8px;
-  }
-  .pe-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: center; }
-  .pe-tool, .pe-width {
-    background: rgba(255,255,255,0.1); border: none; color: #fff;
-    min-width: 42px; height: 38px; border-radius: 8px; font-size: 16px; cursor: pointer;
-  }
-  .pe-tool.active, .pe-width.active { background: var(--accent); }
-  .pe-act {
-    background: rgba(255,255,255,0.1); border: none; color: #fff; height: 38px;
-    padding: 0 12px; border-radius: 8px; font-size: 13px; cursor: pointer;
-  }
-  .pe-color {
-    width: 30px; height: 30px; border-radius: 50%; border: 2px solid transparent;
-    cursor: pointer; padding: 0;
-  }
-  .pe-color.active { border-color: #fff; box-shadow: 0 0 0 2px var(--accent); }
-  #pe-selbar {
-    position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
-    display: none; gap: 6px; z-index: 5;
-    background: rgba(0,0,0,0.55); padding: 6px; border-radius: 10px;
-  }
-  #pe-selbar.show { display: flex; }
-  .pe-font {
-    background: rgba(255,255,255,0.1); border: none; color: #fff;
-    height: 34px; padding: 0 14px; border-radius: 8px; font-size: 13px; cursor: pointer;
-  }
-  .pe-font.active { background: var(--accent); }
-  #pe-selbar button {
-    background: rgba(255,255,255,0.15); border: none; color: #fff;
-    height: 36px; padding: 0 12px; border-radius: 8px; font-size: 13px; cursor: pointer;
-  }
-  .pe-size-row { gap: 10px; }
-  .pe-size-label { color: #fff; font-size: 13px; }
-  #pe-size { flex: 1; max-width: 260px; }
-  #pe-size-val { color: #fff; font-size: 13px; min-width: 46px; text-align: right; }
-
-  /* 横画面：閉じる/保存とツールを左右の縦パネルに寄せ、上下の写真スペースを最大化 */
-  @media (orientation: landscape) {
-    #photo-editor { flex-direction: row; }
-    .pe-topbar {
-      flex-direction: column; justify-content: flex-start; gap: 10px;
-      width: auto; padding: calc(8px + var(--safe-top)) 8px 8px;
-    }
-    .pe-topbar .pe-title { display: none; }
-    .pe-topbar button { padding: 10px 12px; }
-    .pe-canvas-wrap { flex: 1; }
-    .pe-toolbar {
-      flex-direction: column; flex-wrap: nowrap; justify-content: flex-start;
-      width: auto; max-width: 156px; gap: 7px; min-height: 0;
-      padding: calc(6px + var(--safe-top)) 8px calc(6px + var(--safe-bottom));
-      overflow-y: auto;
-    }
-    .pe-toolbar .pe-row { width: 140px; justify-content: flex-start; gap: 5px; }
-    .pe-tool, .pe-act { height: 32px; min-width: 36px; }
-    .pe-color { width: 24px; height: 24px; }
-    .pe-font { height: 30px; padding: 0 8px; font-size: 12px; }
-    .pe-size-row { flex-direction: row; flex-wrap: wrap; }
-    .pe-size-label { font-size: 12px; }
-    #pe-size { flex: 1 1 100%; max-width: 140px; }
-  }
+  #pe-view { flex: 1; min-height: 0; position: relative; overflow: hidden; touch-action: none; cursor: crosshair; }
+  #pe-img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; pointer-events: none; -webkit-user-select: none; user-select: none; }
+  #photo-editor #ann-bar { position: relative; flex-shrink: 0; padding-bottom: var(--safe-bottom); }
 
   /* Zoom hint */
   .zoom-hint {
@@ -639,6 +571,37 @@
   #cam43 button { height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.4); background: rgba(255,255,255,0.12); color: #fff; font-size: 13px; }
   #cam43 #cam43-shot { width: 72px; height: 72px; padding: 0; border-radius: 50%; border: 5px solid #fff; background: var(--accent); }
   #cam43 #cam43-shot:disabled { opacity: 0.3; }
+
+  /* 図面の注釈 */
+  #main { position: relative; }
+  #ann-svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; }
+  #plan-view.ann-mode { cursor: crosshair; }
+  #plan-view.ann-mode #pins-layer, #plan-view.ann-mode .pin { pointer-events: none; }
+  #plan-view.ann-mode .zoom-hint { display: none; }
+  #ann-edit {
+    position: absolute; z-index: 40; display: none; margin: 0; border: 1px dashed #1a73e8; background: rgba(255,255,255,0.75);
+    resize: none; overflow: hidden; white-space: pre; outline: none; -webkit-user-select: text; user-select: text;
+  }
+  #ann-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 45; display: none; background: rgba(26,26,46,0.94); border-top: 1px solid rgba(255,255,255,0.15); -webkit-user-select: none; user-select: none; }
+  #ann-bar .ann-row { display: flex; align-items: center; gap: 4px; padding: 3px 6px; }
+  #ann-tools, #ann-props { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; overflow-x: auto; scrollbar-width: none; touch-action: pan-x; }
+  #ann-tools::-webkit-scrollbar, #ann-props::-webkit-scrollbar { display: none; }
+  #ann-props { min-height: 32px; }
+  #ann-bar button { flex-shrink: 0; height: 32px; min-width: 32px; padding: 0 9px; border-radius: 7px; border: 1px solid rgba(255,255,255,0.18); background: var(--surface2); color: var(--text); font-size: 12px; white-space: nowrap; font-family: inherit; }
+  #ann-tools button { height: 38px; min-width: 42px; padding: 0 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 9px; }
+  #ann-tools svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #ann-bar button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #ann-bar button.ok { border-color: var(--ok); color: var(--ok); }
+  #ann-bar button.sm { padding: 0; }
+  #ann-bar button.sw { width: 26px; min-width: 26px; height: 26px; padding: 0; border-radius: 50%; }
+  #ann-bar button.sw.on { outline: 2px solid #fff; outline-offset: 1px; }
+  #ann-bar input[type=text] { flex-shrink: 0; width: 44px; height: 30px; text-align: center; border-radius: 6px; border: 1px solid rgba(255,255,255,0.2); background: var(--bg); color: var(--text); font-size: 13px; }
+  #ann-bar input[type=color] { flex-shrink: 0; width: 34px; height: 30px; padding: 1px; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; background: none; }
+  #ann-bar select { flex-shrink: 0; height: 30px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.2); background: var(--surface2); color: var(--text); font-size: 12px; }
+  #ann-bar select option { background: #fff; color: #111; }
+  .ann-lb { flex-shrink: 0; font-size: 11px; color: var(--text2); white-space: nowrap; margin-left: 5px; }
+  #ann-note { position: absolute; left: 50%; bottom: 100%; margin-bottom: 8px; transform: translateX(-50%); display: none; padding: 5px 12px; border-radius: 16px; background: rgba(0,0,0,0.85); color: #fff; font-size: 12px; white-space: nowrap; }
+  @media (max-width: 480px) { #toolbar { gap: 3px; padding-left: 4px; padding-right: 4px; } .tool-btn { flex: 1 1 auto; gap: 2px; padding: 0 1px; font-size: 10px; } .tool-btn .icon { font-size: 13px; } }
 </style>
 </head>
 <body>
@@ -647,7 +610,7 @@
     <div id="tabs-scroll">
       <div id="folder-tabs"></div>
       <div id="floor-tabs"></div>
-      <span id="build-tag">build 1229c</span>
+      <span id="build-tag">build 1229d</span>
     </div>
     <div id="summary-bar">
       <div class="summary-item" title="ピンの数"><div class="summary-dot" style="background:var(--accent)"></div><span id="sum-total">0</span></div>
@@ -662,6 +625,7 @@
       <!-- 図面は canvas に「見えている範囲だけ」高精細で描く（deep-zoom）。
            plan-img は表示せず、描画元（高解像度ソース）として保持する。 -->
       <canvas id="plan-canvas"></canvas>
+      <svg id="ann-svg"><g id="ann-g"></g><g id="ann-ov"></g></svg>
       <div id="plan-canvas-wrap">
         <img id="plan-img" src="" alt="図面">
         <div id="pins-layer"></div>
@@ -673,9 +637,15 @@
         <p style="font-size:12px">画像・PDF をここへドラッグしても追加できます</p>
       </div>
       <div class="zoom-hint" id="zoom-hint">ピンチで拡大 / ピンは長押しで移動</div>
+      <textarea id="ann-edit" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
       <div id="pin-undo"><span></span><button type="button" onclick="undoPinMove()">元に戻す</button></div>
     </div>
     <div id="list-view"></div>
+    <div id="ann-bar">
+      <div id="ann-note"></div>
+      <div class="ann-row"><button type="button" onclick="annDoUndo()" title="戻る">↶</button><button type="button" onclick="annDoRedo()" title="進む">↷</button><div id="ann-tools"></div></div>
+      <div class="ann-row" style="padding-top:0"><div id="ann-props"></div></div>
+    </div>
   </div>
 
   <div id="toolbar">
@@ -687,6 +657,9 @@
     </button>
     <button class="tool-btn active" id="btn-move-mode" onclick="setMode('move')">
       <span class="icon">✋</span><span>図面移動</span>
+    </button>
+    <button class="tool-btn" id="btn-ann-mode" onclick="setMode('ann')">
+      <span class="icon">🖍️</span><span>注釈</span>
     </button>
     <button class="tool-btn" id="btn-list-mode" onclick="setMode('list')">
       <span class="icon">📋</span><span>一覧</span>
@@ -804,33 +777,8 @@
     <span class="pe-title">写真に描き込み</span>
     <button class="pe-save" onclick="savePhotoEditor()">保存</button>
   </div>
-  <div class="pe-canvas-wrap">
-    <div id="pe-selbar">
-      <button onclick="peCopySel()">⧉ 複製</button>
-      <button onclick="peDeleteSel()">🗑 削除</button>
-      <button onclick="peDeselect()">✕ 解除</button>
-    </div>
-    <canvas id="pe-canvas"></canvas>
-  </div>
-  <div class="pe-toolbar">
-    <div class="pe-row" id="pe-tools-row">
-      <button class="pe-tool active" data-tool="pen" title="フリーペン">✏️</button>
-      <button class="pe-tool" data-tool="line" title="直線">／</button>
-      <button class="pe-tool" data-tool="circle" title="正円●（タップで配置）">●</button>
-      <button class="pe-tool" data-tool="arrow" title="矢印">↗</button>
-      <button class="pe-tool" data-tool="text" title="テキスト">T</button>
-      <button class="pe-tool" data-tool="select" title="選択（移動/拡大/回転/複製/削除）">⬚</button>
-      <button class="pe-act" onclick="peUndo()" title="取り消し">↶</button>
-      <button class="pe-act" onclick="peClear()" title="全消去">🗑</button>
-    </div>
-    <div class="pe-row" id="pe-colors"></div>
-    <div class="pe-row pe-size-row">
-      <span class="pe-size-label">サイズ</span>
-      <input type="range" id="pe-size" min="1" max="30" value="8">
-      <span id="pe-size-val">8px</span>
-    </div>
-    <div class="pe-row pe-font-row" id="pe-fonts" style="display:none"></div>
-  </div>
+  <!-- 注釈の層（#ann-svg・#ann-edit）と道具の列（#ann-bar）は、開いている間だけ図面からここへ移す -->
+  <div id="pe-view"><img id="pe-img" alt="" draggable="false"></div>
 </div>
 
 <!-- 横長カメラ（縦持ちのまま横向き写真を撮る） -->
@@ -998,6 +946,7 @@ async function init() {
   }
   setMode('move'); // 起動時は移動モード（誤タップでピンを増やさない）
   setupGestures();
+  setupAnn();
   setupViewerGestures();
   setTimeout(() => {
     document.getElementById('zoom-hint').style.opacity = '0';
@@ -1284,7 +1233,7 @@ function loadFloorImage(floor) {
     const iw = img.naturalWidth, ih = img.naturalHeight;
     // 診断用：保存されている図面の実ピクセルサイズをヘッダーに表示
     const tag = document.getElementById('build-tag');
-    if (tag) tag.textContent = 'build 1229c · ' + iw + '×' + ih + 'px';
+    if (tag) tag.textContent = 'build 1229d · ' + iw + '×' + ih + 'px';
     const scale = Math.min(vw / iw, vh / ih, 1);
     fitScale = scale; // この倍率＝図面全体表示。ピンサイズの基準
     // 初期表示倍率より小さく縮小できるようにする（最小は初期倍率の0.6倍まで）
@@ -1296,6 +1245,7 @@ function loadFloorImage(floor) {
     };
     applyTransform();
     renderPins();
+    if (annH.kind === 'plan') annRender();
   };
   img.src = floor.imageData;
   noPlan.style.display = 'none';
@@ -1305,6 +1255,7 @@ function showNoPlan() {
   document.getElementById('no-plan-msg').style.display = 'flex';
   document.getElementById('plan-img').src = '';
   document.getElementById('pins-layer').innerHTML = '';
+  annRender();
   const canvas = document.getElementById('plan-canvas');
   if (canvas) {
     const ctx = canvas.getContext('2d');
@@ -2997,7 +2948,7 @@ function updateSummary() {
 function setMode(mode) {
   state.mode = mode;
   cancelPinDrag();
-  ['pin','movepin','move','list'].forEach(m => {
+  ['pin','movepin','move','ann','list'].forEach(m => {
     document.getElementById('btn-' + m + '-mode').classList.toggle('active', m === mode);
   });
 
@@ -3011,8 +2962,9 @@ function setMode(mode) {
   } else {
     planView.style.display = 'block';
     listView.style.display = 'none';
-    planView.style.cursor = mode === 'pin' ? 'crosshair' : 'grab';
+    planView.style.cursor = mode === 'pin' ? 'crosshair' : mode === 'ann' ? '' : 'grab';
   }
+  annModeChanged(mode === 'ann');
 }
 
 // ========== TRANSFORM ==========
@@ -3024,6 +2976,7 @@ function applyTransform() {
   drawPlanCanvas();
   // ピンは倍率に応じてサイズを逆調整（縮小時は大きく／拡大時は小さく）
   updatePinSizes();
+  if (annH.kind === 'plan') annOverlay();
 }
 
 // deep-zoom：高解像度ソース(plan-img)の可視領域だけを、デバイス解像度でcanvasに描く。
@@ -3174,6 +3127,7 @@ function undoPinMove() {
 }
 
 function onTouchStart(e) {
+  if (e.target.id === 'ann-edit' && e.touches.length === 1) { gesture.active = false; return; }
   if (e.touches.length === 1) startPinDrag(e.target, e.touches[0].clientX, e.touches[0].clientY, true);
   else cancelPinDrag(); // 2本指はピンチ
   if (e.touches.length === 1) {
@@ -3202,6 +3156,7 @@ function onTouchStart(e) {
 function onTouchMove(e) {
   if (!gesture.active) return;
   e.preventDefault();
+  if (e.touches.length === 1 && annOn()) return; // 注釈は指1本で描く・選ぶ
   if (e.touches.length === 1 && movePinDrag(e.touches[0].clientX, e.touches[0].clientY)) return;
 
   if (e.touches.length === 2) {
@@ -3236,7 +3191,7 @@ function onTouchMove(e) {
 
 function onTouchEnd(e) {
   gesture.active = false;
-  if (endPinDrag()) e.preventDefault();
+  if (endPinDrag() || (annOn() && e.target.id !== 'ann-edit')) e.preventDefault();
 }
 
 function onClick(e) {
@@ -3267,6 +3222,556 @@ function getTouchDist(touches) {
   const dx = touches[0].clientX - touches[1].clientX;
   const dy = touches[0].clientY - touches[1].clientY;
   return Math.sqrt(dx*dx + dy*dy);
+}
+
+// ========== 注釈（図面・写真で共用） ==========
+// 操作は PDF置換（枠塗りのオブジェクト機能を移した物）に合わせる。違うのは、指2本＝ピンチ・移動、文字の四隅＝大きさ（枠塗り式）、
+// 指で使うための 確定・複製・削除 ボタン、タッチでは Enter＝改行（枠の外を押すと確定）。
+// 記録: floor.anns = [{ id, t, rect:[x0,y0,x1,y1] | pts:[[x,y]…] | nodes:[{p,i,o}…], color, width, opacity, halo, haloW, fill, size, font, pitch, lineH, text, enc }]
+//   写真は photo.ann に同じ形で持つ。座標は画像の画素。太さ・文字の大きさは pt（1pt＝図面は長辺の 1/1190（A3）、写真は長辺の 1/300）
+const ANN_TOOLS = [['select', '選択', 'M6 3 L18 13 L12.5 13.6 L15.5 20 L13 21 L10 14.8 L6 18 Z'], ['Square', '四角', 'M4 5 H20 V19 H4 Z'], ['Circle', '楕円', 'M12 4 A8 8 0 1 0 12.01 4'], ['Line', '線', 'M4 20 L20 4'],
+  ['Arrow', '矢印', 'M4 20 L19 5 M11 5 H19 V13'], ['PolyLine', '折れ線', 'M3 18 L8 6 L14 17 L21 5'], ['Polygon', '多角形', 'M12 3 L21 10 L17.5 20.5 L6.5 20.5 L3 10 Z'], ['Bezier', '曲線', 'M4 17 C4 3 20 3 20 14 C20 23 8 22 4 17 Z'],
+  ['BezierArrow', '曲線矢印', 'M3 20 C3 8 12 18 20 5 M13 5 H20 V12'], ['Check', 'レ点', 'M4 13 L9 19 L20 5'], ['Cross', '×印', 'M5 5 L19 19 M19 5 L5 19'], ['Ink', '手書き', 'M3 15 C5 5 8 5 9 12 S12 20 15 12 S19 7 21 10'],
+  ['FreeText', '文字', 'M4 5 H20 M12 5 V20'], ['Seq', '連番', 'M12 3 A9 9 0 1 0 12.01 3 M9.5 9.5 L12.5 7 V17']];
+const annToolName = t => (ANN_TOOLS.find(x => x[0] === t) || ['', t])[1];
+const ANN_PATH = ['PolyLine', 'Polygon', 'Bezier', 'BezierArrow'], ANN_STAMP = ['Square', 'Circle', 'Line', 'Arrow', 'Check', 'Cross'];
+const ANN_AUTOSEL = ANN_STAMP.concat('Ink', 'FreeText'), ANN_FILL = ['Square', 'Circle', 'Polygon', 'Bezier'], ANN_VERTS = ['Line', 'Arrow'].concat(ANN_PATH), ANN_BOXY = ['Square', 'Circle', 'Check', 'Cross'];
+const ANN_FONT = { gothic: '"MS Gothic","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP",sans-serif', meiryo: '"Meiryo","メイリオ","Zen Kaku Gothic New","Hiragino Sans",sans-serif', mincho: '"MS Mincho","Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif', mono: '"MS Gothic","Osaka-Mono","Menlo","Noto Sans Mono CJK JP",monospace' };
+const ANN_PAD = 2;
+const annDefaults = t => ({ color: '#ff0000', width: 2, opacity: 100, halo: t === 'FreeText' || t === 'Check', haloW: null, fillOn: false, solid: false, fillColor: '#ffff00', size: t === 'Seq' ? 12 : 14, font: 'gothic', pitch: 1, lineH: 1.25, enc: 'circle' });
+let annTool = 'select', annFrom = null, annLast = null;   // 今の道具／自動で「選択」に替わる前の道具／最後に使った作成の道具
+let annP = annDefaults('select'), annSeqNext = 1;          // 設定の欄の値／連番の次の番号
+let annSel = [], annUndo = [], annRedo = [], annClip = null, annFloorId = null, annStampSize = {};
+let annDraw = null, annPath = null, annDrag = null, annMarq = null, annEdit = null, annPtr = null, annTap = { t: 0, p: [0, 0] }, annSerial = 0, annPropMark = '';
+
+// 注釈を付ける相手。T＝表示の位置と倍率、owner＝anns を持つ物
+const annPlanHost = { kind: 'plan', view: 'plan-view', img: 'plan-img', unit: 1190, key: 'inspection_ann_tools_v1', get T() { return transform; }, owner: () => getFloor(state.currentFloorId), on: () => state.mode === 'ann', apply: () => applyTransform(), save: () => save(), svgBefore: 'plan-canvas-wrap', barIn: 'main' };
+const annPhotoHost = { kind: 'photo', view: 'pe-view', img: 'pe-img', unit: 300, key: 'inspection_ann_tools_photo_v1', get T() { return peState.T; }, owner: () => peState, on: () => !!peState, apply: () => peApply(), save: () => {}, barIn: 'photo-editor' }; // 写真は「保存」を押した時に残す
+let annH = annPlanHost;
+function annHostSet(h) {
+  if (annEdit) annEditEnd(true);
+  annAbort(true); annH = h;
+  const v = document.getElementById(h.view);
+  v.insertBefore(document.getElementById('ann-svg'), h.svgBefore ? document.getElementById(h.svgBefore) : null);
+  v.appendChild(document.getElementById('ann-edit'));
+  document.getElementById(h.barIn).appendChild(document.getElementById('ann-bar'));
+  annSel = []; annClip = null; annFrom = annLast = null; annStampSize = {}; annSeqNext = 1; annTool = 'select';
+  if (h.kind === 'photo') annSetTool('Ink'); // 写真は開いたらすぐ描ける
+  annRender(); annBar();
+}
+const annFloor = () => annH.owner();
+const annList = () => { const f = annFloor(); return (f && f.anns) || []; };
+const annU = () => { const i = document.getElementById(annH.img); return Math.max(i.naturalWidth || 1190, i.naturalHeight || 842) / annH.unit; };
+const annOn = () => annH.on();
+const annSelList = () => annList().filter(a => annSel.includes(a.id));
+const annPx = v => v / annH.T.scale;                    // 画面の px → 図面の画素
+const annNewId = () => 'a' + Date.now().toString(36) + (++annSerial);
+const annHaloW = a => a.haloW || (a.t === 'FreeText' || a.t === 'Seq' ? Math.max(0.75, a.size / 14) : Math.max(1, a.width / 2));
+const annEsc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const annBoxOf = ps => [Math.min(...ps.map(p => p[0])), Math.min(...ps.map(p => p[1])), Math.max(...ps.map(p => p[0])), Math.max(...ps.map(p => p[1]))];
+const annCheckPts = ([x0, y0, x1, y1]) => [[x0, y0 + (y1 - y0) * .55], [x0 + (x1 - x0) * .36, y1], [x1, y0]];
+const annCrossPts = ([x0, y0, x1, y1]) => [[x0, y0], [x1, y1], [x0, y1], [x1, y0]];
+const annClosed = t => t === 'Polygon' || t === 'Bezier';
+// 形を表す点列（曲線は平らに分ける）
+function annPts(a) {
+  if (a.pts) return a.pts;
+  if (!a.nodes) { const r = a.rect; return [[r[0], r[1]], [r[2], r[1]], [r[2], r[3]], [r[0], r[3]]]; }
+  const out = [a.nodes[0].p], n = a.nodes.length, end = annClosed(a.t) ? n : n - 1;
+  for (let k = 0; k < end; k++) {
+    const A = a.nodes[k], B = a.nodes[(k + 1) % n];
+    for (let i = 1; i <= 16; i++) { const t = i / 16, s = 1 - t, c = [s * s * s, 3 * s * s * t, 3 * s * t * t, t * t * t]; out.push([0, 1].map(j => c[0] * A.p[j] + c[1] * A.o[j] + c[2] * B.i[j] + c[3] * B.p[j])); }
+  }
+  return out;
+}
+const annBox = a => annBoxOf(annPts(a));
+const annSelBox = l => annBoxOf(l.flatMap(a => { const b = annBox(a); return [[b[0], b[1]], [b[2], b[3]]]; }));
+
+// ----- 見た目（画面・書き出しで共用） -----
+function annSvg(a, u) {
+  const w = Math.max(0.1, a.width * u), hw = a.halo ? annHaloW(a) * u : 0, f = v => Math.round(v * 100) / 100;
+  const st = h => `stroke="${h ? '#fff' : a.color}" stroke-width="${f(h ? w + 2 * hw : w)}" stroke-linecap="round" stroke-linejoin="round"`;
+  const both = g => (hw ? g(true) : '') + g(false), fill = h => h || !a.fill ? 'fill="none"' : `fill="${a.fill}" fill-opacity="${a.solid ? 1 : 0.35}"`;
+  const J = ps => ps.map(p => f(p[0]) + ',' + f(p[1])).join(' ');
+  const head = (p, q, h) => {   // 矢先（長さ＝太さ×10・半角30度）
+    const L = w * 10, dx = q[0] - p[0], dy = q[1] - p[1], n = Math.hypot(dx, dy) || 1, x = dx / n, y = dy / n, t = Math.tan(Math.PI / 6);
+    return `<polygon points="${J([q, [q[0] - x * L + y * L * t, q[1] - y * L - x * L * t], [q[0] - x * L - y * L * t, q[1] - y * L + x * L * t]])}" ${h ? `fill="#fff" stroke="#fff" stroke-width="${f(2 * hw)}" stroke-linejoin="round"` : `fill="${a.color}"`}/>`;
+  };
+  // 矢印の線は矢先の中ほどで止める（太い線の角が先端からはみ出さないように）
+  const cut = (p, q) => { const n = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, k = Math.min(n * .9, w * 5) / n; return [q[0] - (q[0] - p[0]) * k, q[1] - (q[1] - p[1]) * k]; };
+  let s = '';
+  if (a.t === 'Square' || a.t === 'Circle') {
+    const r = a.rect, W = r[2] - r[0], H = r[3] - r[1];
+    s = both(h => a.t === 'Square' ? `<rect x="${f(r[0])}" y="${f(r[1])}" width="${f(W)}" height="${f(H)}" ${fill(h)} ${st(h)}/>` : `<ellipse cx="${f(r[0] + W / 2)}" cy="${f(r[1] + H / 2)}" rx="${f(W / 2)}" ry="${f(H / 2)}" ${fill(h)} ${st(h)}/>`);
+  } else if (a.t === 'FreeText' || a.t === 'Seq') {
+    const r = a.rect, sz = a.size * u, cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2, k = w / 2;
+    const tx = `font-family="${annEsc(ANN_FONT[a.font] || ANN_FONT.gothic)}" font-size="${f(sz)}" fill="${a.color}"${a.bold ? ' font-weight="bold"' : ''}` + (hw ? ` stroke="#fff" stroke-width="${f(2 * hw)}" stroke-linejoin="round" paint-order="stroke"` : '');
+    if (a.t === 'FreeText') String(a.text).split('\n').forEach((line, i) => { s += `<text x="${f(r[0] + ANN_PAD * u)}" y="${f(r[1] + ANN_PAD * u + sz * (i * a.lineH + (a.lineH - 1) / 2 + .88))}" ${tx} xml:space="preserve" style="white-space:pre;letter-spacing:${f((a.pitch - 1) * sz)}px">${annEsc(line)}</text>`; });
+    else {
+      if (a.enc !== 'none') s = both(h => a.enc === 'circle' ? `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f((r[2] - r[0]) / 2 - k)}" ry="${f((r[3] - r[1]) / 2 - k)}" fill="none" ${st(h)}/>`
+        : `<polygon points="${J(a.enc === 'rect' ? [[r[0] + k, r[1] + k], [r[2] - k, r[1] + k], [r[2] - k, r[3] - k], [r[0] + k, r[3] - k]] : [[cx, r[1] + k], [r[0] + k, r[3] - k], [r[2] - k, r[3] - k]])}" fill="none" ${st(h)}/>`);
+      s += `<text x="${f(cx)}" y="${f(cy + sz * .36 + (a.enc === 'tri' ? (r[3] - r[1]) * .12 : 0))}" text-anchor="middle" ${tx}>${annEsc(a.text)}</text>`;
+    }
+  } else if (a.t === 'Cross') s = both(h => `<path d="M${J([a.pts[0]])} L${J([a.pts[1]])} M${J([a.pts[2]])} L${J([a.pts[3]])}" fill="none" ${st(h)}/>`);
+  else {
+    const arrow = a.t === 'Arrow' || a.t === 'BezierArrow', closed = annClosed(a.t), ps = annPts(a).slice(), n = ps.length, p = ps[n - 2], q = ps[n - 1];
+    if (arrow && a.t === 'Arrow') ps[n - 1] = cut(p, q);
+    // 曲線矢印の向きは、終点の少し手前から終点への向き
+    let b = p; if (a.t === 'BezierArrow') { let i = n - 2; while (i > 0 && Math.hypot(ps[i][0] - q[0], ps[i][1] - q[1]) < w * 7) i--; b = ps[i]; while (ps.length > 2 && Math.hypot(ps[ps.length - 1][0] - q[0], ps[ps.length - 1][1] - q[1]) < w * 4) ps.pop(); }
+    s = both(h => `<${closed ? 'polygon' : 'polyline'} points="${J(ps)}" ${closed ? fill(h) : 'fill="none"'} ${st(h)}/>` + (arrow ? head(b, q, h) : ''));
+  }
+  const rot = a.angle && a.rect ? ` transform="rotate(${a.angle * 180 / Math.PI} ${(a.rect[0] + a.rect[2]) / 2} ${(a.rect[1] + a.rect[3]) / 2})"` : ''; // 前の版で回した文字
+  return `<g opacity="${a.opacity / 100}"${rot}>${s}</g>`;
+}
+function annRender() {
+  const f = annFloor();
+  if (annFloorId !== (f && f.id)) { annFloorId = f && f.id; annAbort(); if (annEdit) annEditEnd(false); annSel = []; annUndo = []; annRedo = []; }
+  const u = annU();
+  document.getElementById('ann-g').innerHTML = f ? annList().filter(a => !(annEdit && annEdit.id === a.id)).map(a => annSvg(a, u)).join('') : '';
+  annOverlay();
+}
+// 位置と、選択枠・つまみ・描きかけ
+function annOverlay() {
+  document.getElementById('ann-g').setAttribute('transform', `translate(${annH.T.x} ${annH.T.y}) scale(${annH.T.scale})`);
+  const ov = document.getElementById('ann-ov'); let s = '';
+  if (annOn()) {
+    const u = annU(), C = p => [p[0] * annH.T.scale + annH.T.x, p[1] * annH.T.scale + annH.T.y], G = x => `<g transform="translate(${annH.T.x} ${annH.T.y}) scale(${annH.T.scale})">${x}</g>`;
+    const R = (b, dash) => { const p = C([b[0], b[1]]), q = C([b[2], b[3]]); return `<rect x="${p[0]}" y="${p[1]}" width="${q[0] - p[0]}" height="${q[1] - p[1]}" fill="none" stroke="#1a73e8" stroke-width="1.5" ${dash ? 'stroke-dasharray="5 4"' : ''}/>`; };
+    const dot = (p, round) => { const c = C(p); return round ? `<circle cx="${c[0]}" cy="${c[1]}" r="5" fill="#fff" stroke="#1a73e8" stroke-width="1.5"/>` : `<rect x="${c[0] - 5}" y="${c[1] - 5}" width="10" height="10" fill="#fff" stroke="#1a73e8" stroke-width="1.5"/>`; };
+    let l = annSelList();
+    if (annDrag && annDrag.next) { l = annDrag.next; s += G(l.map(a => annSvg(a, u)).join('')); }
+    if (!annEdit && l.length === 1) {
+      const a = l[0];
+      if (ANN_VERTS.includes(a.t)) {
+        if (a.nodes) a.nodes.forEach(n => ['i', 'o'].forEach(k => { if (annFar(n[k], n.p)) { const p = C(n.p), q = C(n[k]); s += `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="#1a73e8"/>` + dot(n[k], true); } }));
+        (a.nodes ? a.nodes.map(n => n.p) : a.pts).forEach(p => { s += dot(p); });
+      } else { const b = annBox(a); s += R(b, true) + annCorners(b).map(c => dot(c[1])).join(''); }
+    } else if (!annEdit && l.length > 1) { l.forEach(a => { s += R(annBox(a), true); }); const b = annSelBox(l); s += R(b) + annCorners(b).map(c => dot(c[1])).join(''); }
+    if (annMarq) s += `<g fill="#1a73e8" fill-opacity="0.1">${R(annBoxOf([annMarq.p, annMarq.q]), true).replace('fill="none"', '')}</g>`;
+    if (annDraw) { const a = annDrawn(annDraw); if (a) s += G(annSvg(a, u)); }
+    if (annPath) {
+      const P = annPath, at = n => P.bz ? n.p : n, last = at(P.pts[P.pts.length - 1]);
+      if (P.pts.length > 1) { const a = annMake(P.t, P.bz ? { nodes: P.pts } : { pts: P.pts }); if (annClosed(P.t) && P.pts.length < 3) a.t = P.bz ? 'PolyLine' : 'PolyLine'; if (a.t === 'PolyLine' && P.bz) { a.t = 'BezierArrow'; } s += G(annSvg(a, u)); }
+      if (P.cur && !P.down) { const p = C(last), q = C(P.cur); s += `<line x1="${p[0]}" y1="${p[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${annP.color}" stroke-dasharray="4 3"/>`; }
+      P.pts.forEach(n => { if (P.bz) ['i', 'o'].forEach(k => { if (annFar(n[k], n.p)) s += dot(n[k], true); }); s += dot(at(n)); });
+    }
+  }
+  ov.innerHTML = s;
+  if (annEdit) annEditPlace();
+}
+const annFar = (a, b) => Math.abs(a[0] - b[0]) > 1e-6 || Math.abs(a[1] - b[1]) > 1e-6;
+const annCorners = b => [['nw', [b[0], b[1]]], ['ne', [b[2], b[1]]], ['sw', [b[0], b[3]]], ['se', [b[2], b[3]]]];
+// 図面画像に注釈を焼き込む（台帳への書き出し用）
+async function annBurn(ctx, anns, w, h, w0, h0, unit) {
+  if (!anns || !anns.length) return;
+  const u = Math.max(w0, h0) / unit, svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w0} ${h0}">${anns.map(a => annSvg(a, u)).join('')}</svg>`;
+  const im = new Image();
+  await new Promise((res, rej) => { im.onload = res; im.onerror = () => rej(new Error('注釈を画像に描けませんでした')); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+  ctx.drawImage(im, 0, 0, w, h);
+}
+
+// ----- 記録の変更（戻る・進む） -----
+function annCommit(next, sel) {
+  const f = annFloor(); if (!f) return;
+  annUndo.push(JSON.stringify(annList())); if (annUndo.length > 100) annUndo.shift();
+  annRedo = []; annPropMark = '';
+  f.anns = next; if (sel) annSel = sel;
+  annH.save(); annRender(); annBar();
+}
+function annStep(from, to) {
+  const f = annFloor();
+  if (annPath) { annPath.pts.pop(); if (!annPath.pts.length) annPath = null; annOverlay(); annBar(); return; } // 折れ線などの途中は1点ずつ戻す
+  if (!f || !from.length) return;
+  annAbort(); to.push(JSON.stringify(annList())); f.anns = JSON.parse(from.pop()); annPropMark = '';
+  annSel = annSel.filter(id => f.anns.some(a => a.id === id));
+  annH.save(); annRender(); annBar();
+}
+const annDoUndo = () => annStep(annUndo, annRedo), annDoRedo = () => { if (!annPath) annStep(annRedo, annUndo); };
+const annReplace = (list, sel) => annCommit(annList().map(a => list.find(n => n.id === a.id) || a), sel);
+function annDelete() { if (annSel.length) annCommit(annList().filter(a => !annSel.includes(a.id)), []); }
+function annDuplicate(items, d) {
+  const add = JSON.parse(JSON.stringify(items)).map(a => ({ ...annMap(a, p => [p[0] + d, p[1] + d]), id: annNewId() }));
+  if (add.length) annCommit(annList().concat(add), add.map(a => a.id));
+}
+function annFlip(h) {
+  const l = annSelList(); if (!l.length) return;
+  const b = annSelBox(l), cx = b[0] + b[2], cy = b[1] + b[3];
+  annReplace(l.map(a => annMap(a, p => h ? [cx - p[0], p[1]] : [p[0], cy - p[1]])));
+}
+// 形を点の写像 f で写す。k＝文字の大きさに掛ける割合
+function annMap(a, f, k) {
+  const b = { ...a };
+  if (a.nodes) b.nodes = a.nodes.map(n => ({ p: f(n.p), i: f(n.i), o: f(n.o) }));
+  else if (a.pts) b.pts = a.pts.map(f);
+  else b.rect = annBoxOf([f([a.rect[0], a.rect[1]]), f([a.rect[2], a.rect[3]])]);
+  if (k && (a.t === 'FreeText' || a.t === 'Seq')) { b.size = Math.min(999, Math.max(2, Math.round(a.size * k * 100) / 100)); if (a.t === 'FreeText') annFit(b); }
+  return b;
+}
+let _annCtx = null;
+function annFit(a, unit) {   // 文字の枠を中身に合わせる（折り返しはしない）
+  _annCtx = _annCtx || document.createElement('canvas').getContext('2d');
+  const u = unit || annU(), sz = a.size * u; _annCtx.font = (a.bold ? 'bold ' : '') + '100px ' + (ANN_FONT[a.font] || ANN_FONT.gothic);
+  const L = String(a.text).split('\n'), w = Math.max(sz * .5, ...L.map(s => _annCtx.measureText(s).width * sz / 100 + Array.from(s).length * (a.pitch - 1) * sz));
+  a.rect = [a.rect[0], a.rect[1], a.rect[0] + w + 2 * ANN_PAD * u, a.rect[1] + L.length * a.lineH * sz + 2 * ANN_PAD * u];
+  return a;
+}
+function annMake(t, geom) {
+  const p = annP, a = { id: '', t, ...geom, color: p.color, width: p.width, opacity: p.opacity, halo: p.halo, haloW: p.haloW };
+  if (ANN_FILL.includes(t) && p.fillOn) { a.fill = p.fillColor; a.solid = p.solid; }
+  if (t === 'FreeText' || t === 'Seq') Object.assign(a, { size: p.size, font: p.font, pitch: p.pitch, lineH: p.lineH, text: '' });
+  if (t === 'Seq') { a.enc = p.enc; a.text = String(annSeqNext); }
+  return a;
+}
+function annAdd(t, geom) {
+  const a = annMake(t, geom); a.id = annNewId();
+  annStore(t); if (t === 'Seq') annSeqNext++;
+  annCommit(annList().concat(a), []);
+  return a;
+}
+
+// ----- 当たり判定 -----
+const annDist = (p, a, b) => { const x = b[0] - a[0], y = b[1] - a[1], l = x * x + y * y, t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / l)) : 0; return Math.hypot(p[0] - a[0] - t * x, p[1] - a[1] - t * y); };
+const annNear = (p, ps, closed, tol) => ps.some((q, i) => (i + 1 < ps.length || closed) && annDist(p, q, ps[(i + 1) % ps.length]) <= tol);
+const annIn = (b, p, tol) => b[0] - tol <= p[0] && p[0] <= b[2] + tol && b[1] - tol <= p[1] && p[1] <= b[3] + tol;
+const annTol = () => annPx(annPtr && annPtr.touch ? 10 : 3);
+function annEdge(a, p) {   // 線の体（内側は当たらない）
+  const tol = a.width * annU() / 2 + annTol(), P = annPts(a);
+  if (a.t === 'Cross') return annDist(p, P[0], P[1]) <= tol || annDist(p, P[2], P[3]) <= tol;
+  if (a.t === 'Circle') { const r = a.rect, q = []; for (let i = 0; i < 64; i++) { const t = i / 32 * Math.PI; q.push([(r[0] + r[2]) / 2 + (r[2] - r[0]) / 2 * Math.cos(t), (r[1] + r[3]) / 2 + (r[3] - r[1]) / 2 * Math.sin(t)]); } return annNear(p, q, true, tol); }
+  return annNear(p, P, !!a.rect || annClosed(a.t), tol);
+}
+const annLastHit = f => { const l = annList(); for (let i = l.length - 1; i >= 0; i--) if (f(l[i])) return l[i]; return null; };
+const annAt = p => annLastHit(a => annIn(annBox(a), p, annTol()));
+function annHandle(l, p) {
+  if (!l.length) return null;
+  const tol = annPx(annPtr && annPtr.touch ? 16 : 7), hit = q => Math.abs(p[0] - q[0]) <= tol && Math.abs(p[1] - q[1]) <= tol, a = l[0];
+  if (l.length === 1 && ANN_VERTS.includes(a.t)) {
+    if (a.nodes) for (let i = 0; i < a.nodes.length; i++) for (const k of ['i', 'o']) if (annFar(a.nodes[i][k], a.nodes[i].p) && hit(a.nodes[i][k])) return { k, i };
+    const ps = a.nodes ? a.nodes.map(n => n.p) : a.pts, i = ps.findIndex(hit);
+    return i >= 0 ? { k: 'p', i } : null;
+  }
+  const c = annCorners(annSelBox(l)).filter(x => hit(x[1])).sort((x, y) => Math.hypot(x[1][0] - p[0], x[1][1] - p[1]) - Math.hypot(y[1][0] - p[0], y[1][1] - p[1]))[0];
+  return c ? { k: c[0] } : null;
+}
+
+// ----- 押す・動かす・離す -----
+const annXY = e => { const r = document.getElementById(annH.view).getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; return [(x - annH.T.x) / annH.T.scale, (y - annH.T.y) / annH.T.scale]; };
+// 途中の操作をやめる（2本目の指・道具の切替・Esc）。折れ線は、今押した点だけ外す
+function annAbort(all) {
+  annDraw = annDrag = annMarq = null; annPtr = null;
+  if (annPath && annPath.down) { annPath.pts.pop(); annPath.down = false; }
+  if (annPath && (all || !annPath.pts.length)) annPath = null;
+}
+function annDown(e) {
+  if (!annOn() || e.target.closest('#ann-edit')) return;
+  if (e.pointerType === 'mouse' && e.button === 1) { e.preventDefault(); annToggleSelect(); return; }
+  if (e.button > 0 || !document.getElementById(annH.img).naturalWidth || !annFloor()) return;
+  if (!e.isPrimary) { annAbort(); annRender(); annBar(); return; } // 2本目の指＝ピンチ
+  if (document.activeElement && document.activeElement.closest('#ann-bar')) document.activeElement.blur(); // 打ちかけの設定の欄を確定
+  if (annEdit) { annEditEnd(true); return; }                       // 枠の外を押した＝確定
+  annPtr = { id: e.pointerId, touch: e.pointerType === 'touch', x: e.clientX, y: e.clientY };
+  try { document.getElementById(annH.view).setPointerCapture(e.pointerId); } catch (_) {}
+  const p = annXY(e), dbl = Date.now() - annTap.t < 350 && Math.hypot(e.clientX - annTap.p[0], e.clientY - annTap.p[1]) < 14;
+  annTap = { t: dbl ? 0 : Date.now(), p: [e.clientX, e.clientY] };
+  if (annTool === 'select') { annSelDown(p, e, dbl); annOverlay(); return; }
+  if (ANN_PATH.includes(annTool)) {
+    if (dbl && annPath) { annPathEnd(); return; }
+    const bz = annTool.startsWith('Bezier');
+    if (!annPath) annPath = { t: annTool, bz, pts: [] };
+    annPath.pts.push(bz ? { p, i: p.slice(), o: p.slice() } : p); annPath.down = true; annPath.cur = p;
+    annOverlay(); annBar(); return;
+  }
+  if (annTool === 'FreeText') { const a = annLastHit(a => a.t === 'FreeText' && annIn(annBox(a), p, 0)); if (a) { annPtr = null; annEditOpen(a); return; } }
+  if (ANN_AUTOSEL.includes(annTool) && !e.shiftKey) {   // 付けた注釈の線の上＝「選択」に切り替わる
+    const a = annLastHit(a => annEdge(a, p));
+    if (a) { const from = annTool, ptr = annPtr; annSetTool('select', from); annPtr = ptr; annSel = [a.id]; annStartDrag([a], null, p, e); annBar(); annOverlay(); return; }
+  }
+  annDraw = { t: annTool, p, q: p, pts: [p], shift: e.shiftKey, moved: false };
+  annOverlay();
+}
+function annStartDrag(l, h, p, e) { annDrag = { l, h, p, box: annSelBox(l), clone: !h && (e.ctrlKey || e.metaKey || e.altKey), next: null }; }
+function annSelDown(p, e, dbl) {
+  const l = annSelList(), ctrl = e.ctrlKey || e.metaKey, h = annHandle(l, p), a = annAt(p);
+  if (dbl && l.length === 1 && !(h && h.k === 'p')) {
+    if (l[0].t === 'FreeText' && annIn(annBox(l[0]), p, 0)) { annPtr = null; annEditOpen(l[0]); return; }
+    if (ANN_PATH.includes(l[0].t) && annInsert(l[0], p)) return;
+  }
+  if (h) {
+    if (e.altKey && h.k === 'p' && l[0].t !== 'Line' && l[0].t !== 'Arrow') { annStartDrag(l, l[0].nodes ? { k: 'pull', i: h.i } : h, p, e); annDrag.del = h.i; return; }
+    annStartDrag(l, h, p, e); return;
+  }
+  const inBox = l.length > 1 && annIn(annSelBox(l), p, 0);
+  if (e.shiftKey || ctrl) {
+    if (a) {   // 足す／外す。Ctrl は動かせば複製
+      const was = annSel.slice(), ids = was.includes(a.id) ? was.filter(i => i !== a.id) : was.concat(a.id);
+      if (e.shiftKey) { annSel = ids; annBar(); return; }
+      if (!was.includes(a.id)) annSel = [a.id];
+      annStartDrag(annSelList(), null, p, e); annDrag.toggle = ids; return;
+    }
+    annMarq = { p, q: p, add: true }; return;
+  }
+  if (inBox || (a && l.length > 1 && annSel.includes(a.id))) { annStartDrag(l, null, p, e); return; }
+  if (!a) { annMarq = { p, q: p, add: false }; return; }
+  annSel = [a.id]; annStartDrag([a], null, p, e); annBar();
+}
+function annMove(e) {
+  if (!annOn()) return;
+  if (annPath && !annPtr && e.pointerType === 'mouse') { annPath.cur = annXY(e); annOverlay(); return; }
+  if (!annPtr || e.pointerId !== annPtr.id) return;
+  const p = annXY(e), far = Math.hypot(e.clientX - annPtr.x, e.clientY - annPtr.y) >= (annPtr.touch ? 6 : 3);
+  if (far) annPtr.moved = true;
+  if (annDraw) {
+    const d = annDraw; d.shift = e.shiftKey; d.moved = annPtr.moved; d.q = p;
+    if (d.t === 'Ink') { const z = d.pts[d.pts.length - 1]; if (Math.hypot(p[0] - z[0], p[1] - z[1]) >= annPx(2)) d.pts.push(p); }
+  } else if (annPath && annPath.down) {
+    if (annPath.bz && annPtr.moved) { const n = annPath.pts[annPath.pts.length - 1]; n.o = p; n.i = [2 * n.p[0] - p[0], 2 * n.p[1] - p[1]]; }
+  } else if (annMarq) annMarq.q = p;
+  else if (annDrag && annPtr.moved) annDrag.next = annDragged(annDrag, p, e.shiftKey);
+  else return;
+  annOverlay();
+}
+function annDragged(d, p, shift) {
+  const dx = p[0] - d.p[0], dy = p[1] - d.p[1], h = d.h, mv = q => [q[0] + dx, q[1] + dy], a = d.l[0];
+  if (!h) return d.l.map(x => annMap(x, mv));
+  if (h.k.length === 1 || h.k === 'pull') {
+    if (a.pts) return [{ ...a, pts: a.pts.map((q, i) => i === h.i ? mv(q) : q) }];
+    const nodes = a.nodes.map(n => ({ ...n })), n = nodes[h.i];
+    if (h.k === 'p') { n.p = mv(n.p); n.i = mv(n.i); n.o = mv(n.o); }
+    else if (h.k === 'pull') { n.o = mv(n.p); n.i = [n.p[0] - dx, n.p[1] - dy]; }
+    else {   // ハンドル: 滑らかな点なら反対側も向きを合わせる
+      const o = h.k === 'i' ? 'o' : 'i', P = n.p, A = n[h.k], B = n[o], v = [A[0] - P[0], A[1] - P[1]], w = [B[0] - P[0], B[1] - P[1]], lv = Math.hypot(...v), lw = Math.hypot(...w);
+      n[h.k] = mv(A);
+      if (lv && lw && Math.abs(v[0] * w[1] - v[1] * w[0]) / (lv * lw) < .05 && v[0] * w[0] + v[1] * w[1] < 0) { const z = [n[h.k][0] - P[0], n[h.k][1] - P[1]], lz = Math.hypot(...z) || 1; n[o] = [P[0] - z[0] / lz * lw, P[1] - z[1] / lz * lw]; }
+    }
+    return [{ ...a, nodes }];
+  }
+  // 四隅: 対角を止めて拡縮。複数・文字・連番・Shift は縦横比を保つ
+  const b = d.box, W = h.k[1] === 'w', N = h.k[0] === 'n', ax = W ? b[2] : b[0], ay = N ? b[3] : b[1], w0 = Math.max(b[2] - b[0], 1e-6), h0 = Math.max(b[3] - b[1], 1e-6), mn = annPx(6);
+  let sx = Math.max(mn, W ? ax - p[0] : p[0] - ax) / w0, sy = Math.max(mn, N ? ay - p[1] : p[1] - ay) / h0;
+  if (shift || d.l.length > 1 || a.t === 'FreeText' || a.t === 'Seq') sx = sy = Math.max(sx, sy);
+  const f = q => [ax + (q[0] - ax) * sx, ay + (q[1] - ay) * sy];
+  return d.l.map(x => {
+    const n = annMap(x, f, Math.min(sx, sy));
+    if (x.t === 'FreeText' && d.l.length === 1) { const r = n.rect, w = r[2] - r[0], H = r[3] - r[1], X = W ? ax - w : ax, Y = N ? ay - H : ay; n.rect = [X, Y, X + w, Y + H]; }
+    return n;
+  });
+}
+// 描きかけの形（Shift＝正方形・正円・45度刻み）
+function annDrawn(d) {
+  const p = d.p; let q = d.q; const dx = q[0] - p[0], dy = q[1] - p[1];
+  if (d.t === 'Seq') return annMake('Seq', { rect: annSeqRect(p) });
+  if (d.t === 'FreeText' || !d.moved) return null;
+  if (d.t === 'Ink') return annMake('Ink', { pts: d.pts });
+  const line = d.t === 'Line' || d.t === 'Arrow';
+  if (d.shift && line) { const g = Math.round(Math.atan2(dy, dx) / (Math.PI / 4)) * Math.PI / 4, n = Math.hypot(dx, dy); q = [p[0] + n * Math.cos(g), p[1] + n * Math.sin(g)]; }
+  else if (d.shift) { const n = Math.max(Math.abs(dx), Math.abs(dy)); q = [p[0] + (dx < 0 ? -n : n), p[1] + (dy < 0 ? -n : n)]; }
+  return annShape(d.t, p, q);
+}
+const annSeqRect = p => { const r = annP.size * annU(); return [p[0] - r, p[1] - r, p[0] + r, p[1] + r]; };
+function annShape(t, p, q) {
+  if (t === 'Line' || t === 'Arrow') return annMake(t, { pts: [p, q] });
+  const b = annBoxOf([p, q]);
+  return annMake(t, t === 'Check' ? { pts: annCheckPts(b) } : t === 'Cross' ? { pts: annCrossPts(b) } : { rect: b });
+}
+function annGeom(a) { return a.rect ? { rect: a.rect } : a.nodes ? { nodes: a.nodes } : { pts: a.pts }; }
+function annUp(e) {
+  if (!annPtr || e.pointerId !== annPtr.id) return;
+  const moved = annPtr.moved, d = annDraw, g = annDrag, m = annMarq;
+  if (d) d.q = annXY(e);
+  annDraw = annDrag = annMarq = null; annPtr = null;
+  if (annPath && annPath.down) { annPath.down = false; annOverlay(); return; }
+  if (d) {
+    d.moved = moved;
+    if (d.t === 'FreeText') { const u = annU(), a = annMake('FreeText', { rect: [d.p[0], d.p[1], d.p[0], d.p[1]] }); if (moved) a.rect[0] = Math.min(d.p[0], d.q[0]), a.rect[1] = Math.min(d.p[1], d.q[1]); else { a.rect[1] -= a.size * u * .6; } a.id = annNewId(); annEditOpen(annFit(a), true); return; }
+    let a = annDrawn(d);
+    if (a && ANN_STAMP.includes(d.t)) { const s = d.t === 'Line' || d.t === 'Arrow' ? [a.pts[0], a.pts[1]] : (b => [[b[0], b[1]], [b[2], b[3]]])(annBox(a)); annStampSize[d.t] = [s[1][0] - s[0][0], s[1][1] - s[0][1]]; }
+    if (!a && annStampSize[d.t]) { const [w, h] = annStampSize[d.t]; a = annShape(d.t, [d.p[0] - w / 2, d.p[1] - h / 2], [d.p[0] + w / 2, d.p[1] + h / 2]); } // 2個目からはタップだけで同じ大きさ
+    if (a) annAdd(d.t, annGeom(a)); else { annNote(d.t === 'Ink' ? 'なぞって描いてください' : 'ドラッグして大きさを決めてください'); annOverlay(); }
+    return;
+  }
+  if (m) {
+    const b = annBoxOf([m.p, m.q]), hit = moved ? annList().filter(a => { const r = annBox(a); return r[0] >= b[0] && r[1] >= b[1] && r[2] <= b[2] && r[3] <= b[3]; }).map(a => a.id) : [];
+    annSel = m.add ? annSel.concat(hit.filter(i => !annSel.includes(i))) : hit;
+    annOverlay(); annBar(); return;
+  }
+  if (g) {
+    if (!moved) { if (g.del != null) annVertexDel(g.l[0], g.del); else if (g.toggle) { annSel = g.toggle; annBar(); } annOverlay(); return; }
+    const next = annDragged(g, annXY(e), e.shiftKey);
+    if (g.clone) { const c = next.map(a => ({ ...a, id: annNewId() })); annCommit(annList().concat(c), c.map(a => a.id)); } else annReplace(next);
+  }
+}
+function annPathEnd() {
+  const d = annPath; annPath = null; if (!d) return;
+  const at = n => d.bz ? n.p : n, P = d.pts.slice();
+  while (P.length > 1 && Math.hypot(at(P[P.length - 1])[0] - at(P[P.length - 2])[0], at(P[P.length - 1])[1] - at(P[P.length - 2])[1]) < annPx(5)) P.pop();
+  if (P.length < (annClosed(d.t) ? 3 : 2)) { annNote(`点が足りません（${annClosed(d.t) ? 3 : 2}点以上）`); annOverlay(); annBar(); return; }
+  annAdd(d.t, d.bz ? { nodes: P } : { pts: P });
+}
+// 線の上のダブルタップ＝点を足す（曲線は形を変えずに分ける）
+function annInsert(a, p) {
+  const n = a.nodes ? a.nodes.length : a.pts.length, end = annClosed(a.t) ? n : n - 1, L = (A, B, t) => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]; let best = null;
+  const cut = (A, B, t) => { const q0 = L(A.p, A.o, t), q1 = L(A.o, B.i, t), q2 = L(B.i, B.p, t), r0 = L(q0, q1, t), r1 = L(q1, q2, t); return { q0, q2, r0, r1, m: L(r0, r1, t) }; };
+  for (let k = 0; k < end; k++) for (let i = 1; i < 40; i++) {
+    const t = i / 40, q = a.nodes ? cut(a.nodes[k], a.nodes[(k + 1) % n], t).m : L(a.pts[k], a.pts[(k + 1) % n], t), D = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (!best || D < best.D) best = { D, k, t, q };
+  }
+  if (!best || best.D > annPx(18) + a.width * annU()) return false;
+  if (a.pts) { annReplace([{ ...a, pts: [...a.pts.slice(0, best.k + 1), best.q, ...a.pts.slice(best.k + 1)] }]); return true; }
+  const nodes = a.nodes.map(x => ({ ...x })), A = nodes[best.k], B = nodes[(best.k + 1) % n], c = cut(A, B, best.t);
+  A.o = c.q0; B.i = c.q2; nodes.splice(best.k + 1, 0, { p: c.m, i: c.r0, o: c.r1 });
+  annReplace([{ ...a, nodes }]); return true;
+}
+function annVertexDel(a, i) {
+  const n = (a.nodes || a.pts).length;
+  if (n <= (annClosed(a.t) ? 3 : 2)) { annNote('これ以上点を消せません'); return; }
+  annReplace([a.nodes ? { ...a, nodes: a.nodes.filter((_, j) => j !== i) } : { ...a, pts: a.pts.filter((_, j) => j !== i) }]);
+}
+
+// ----- 文字（枠の中へ直接打つ） -----
+function annEditOpen(a, isNew) {
+  const el = document.getElementById('ann-edit');
+  annEdit = { id: a.id, a, isNew: !!isNew, text: a.text }; annSel = isNew ? [] : [a.id];
+  el.value = a.text; el.style.display = 'block';
+  // 画面のキーボードに隠れないよう、下の方なら図面ごと上へ送る
+  const y = a.rect[1] * annH.T.scale + annH.T.y, vh = document.getElementById(annH.view).clientHeight;
+  if (matchMedia('(pointer: coarse)').matches && y > vh * .35) { annEdit.up = y - vh * .25; annH.T.y -= annEdit.up; annH.apply(); }
+  annRender(); annBar(); el.focus(); if (!isNew) el.select();
+}
+function annEditPlace() {
+  const el = document.getElementById('ann-edit'), a = annEdit.a, k = annU() * annH.T.scale, sz = a.size * k;
+  Object.assign(el.style, { left: a.rect[0] * annH.T.scale + annH.T.x - 1 + 'px', top: a.rect[1] * annH.T.scale + annH.T.y - 1 + 'px', padding: ANN_PAD * k + 'px', fontSize: sz + 'px', fontFamily: ANN_FONT[a.font], letterSpacing: (a.pitch - 1) * sz + 'px', lineHeight: a.lineH, color: a.color });
+  el.style.width = Math.max(40, sz * 2) + 'px'; el.style.height = sz * a.lineH + 'px';
+  el.style.width = el.scrollWidth + sz * .3 + 4 + 'px'; el.style.height = el.scrollHeight + 2 + 'px';
+}
+function annEditEnd(ok) {
+  const e = annEdit; if (!e) return;
+  annEdit = null;
+  const el = document.getElementById('ann-edit'), v = el.value.replace(/\s+$/, ''); el.style.display = 'none'; el.blur();
+  if (e.up) { annH.T.y += e.up; annH.apply(); } // 上へ送った分を戻す
+  if (ok && e.isNew && v) { annStore('FreeText'); annCommit(annList().concat(annFit({ ...e.a, text: v })), []); return; }
+  if (ok && !e.isNew && !v) { annCommit(annList().filter(a => a.id !== e.id), []); return; }   // 全部消して確定＝消す
+  if (ok && !e.isNew && v !== e.text) { annReplace([annFit({ ...e.a, text: v })]); return; }
+  annRender(); annBar();
+}
+
+// ----- 道具と設定 -----
+const annStoreRead = () => { try { const v = JSON.parse(localStorage.getItem(annH.key)); return v && typeof v === 'object' ? v : {}; } catch (_) { return {}; } };
+function annStore(t) { if (t === 'select') return; try { const s = annStoreRead(); s[t] = annP; localStorage.setItem(annH.key, JSON.stringify(s)); } catch (_) {} }
+function annSetTool(t, from) {
+  if (annEdit) annEditEnd(true);
+  annAbort(true); annTool = t; annFrom = from || null;
+  if (t !== 'select') { annLast = t; annSel = []; annP = { ...annDefaults(t), ...(annStoreRead()[t] || {}) }; }
+  annOverlay(); annBar();
+  if (from) annNote(`「選択」に切り替わりました`);
+}
+function annToggleSelect() {   // スペース・中ボタン・↩ボタン
+  if (annTool !== 'select') annSetTool('select', annTool);
+  else if (annFrom || annLast) { annSel = []; annSetTool(annFrom || annLast); }
+}
+let _annNoteT = null;
+function annNote(s) { const n = document.getElementById('ann-note'); n.textContent = s; n.style.display = 'block'; clearTimeout(_annNoteT); _annNoteT = setTimeout(() => { n.style.display = 'none'; }, 2200); }
+// 設定を変える: 選んでいればその注釈へ、無ければ道具の設定として覚える
+function annSetProp(k, v) {
+  if (annEdit) { annEdit.a = { ...annEdit.a, ...annPropOf(annEdit.a, k, v) }; annP = { ...annP, [k]: v }; annOverlay(); annBar(); return; }
+  const l = annSelList();
+  if (!l.length) { annP = { ...annP, [k]: v }; annStore(annTool); annBar(); return; }
+  const next = l.map(a => { const n = { ...a, ...annPropOf(a, k, v) }; if (n.t === 'FreeText' && ['size', 'font', 'pitch', 'lineH'].includes(k)) annFit(n); if (n.t === 'Seq' && k === 'size') { const c = [(a.rect[0] + a.rect[2]) / 2, (a.rect[1] + a.rect[3]) / 2], r = (a.rect[2] - a.rect[0]) / 2 * v / a.size; n.rect = [c[0] - r, c[1] - r, c[0] + r, c[1] + r]; } return n; });
+  const mark = k + annSel.join(); // 同じ設定を続けて変えた分は、戻る1回にまとめる
+  if (annPropMark === mark) { const f = annFloor(); f.anns = annList().map(a => next.find(n => n.id === a.id) || a); annH.save(); annRender(); annBar(); } else { annReplace(next); annPropMark = mark; }
+}
+function annPropOf(a, k, v) {
+  if (k === 'fillOn') return ANN_FILL.includes(a.t) ? { fill: v ? annP.fillColor : undefined } : {};
+  if (k === 'solid') return ANN_FILL.includes(a.t) ? { solid: v } : {};
+  if (k === 'fillColor') return ANN_FILL.includes(a.t) ? { fill: v } : {};
+  if (['size', 'font'].includes(k)) return a.t === 'FreeText' || a.t === 'Seq' ? { [k]: v } : {};
+  if (['pitch', 'lineH'].includes(k)) return a.t === 'FreeText' ? { [k]: v } : {};
+  if (k === 'enc') return a.t === 'Seq' ? { enc: v } : {};
+  return { [k]: v };
+}
+function annBar() {
+  const bar = document.getElementById('ann-bar'); bar.style.display = annOn() ? 'block' : 'none';
+  if (!annOn()) return;
+  const tools = document.getElementById('ann-tools'), props = document.getElementById('ann-props');
+  if (!tools.children.length) ANN_TOOLS.forEach(([t, name, d]) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.tool = t; b.innerHTML = `<svg viewBox="0 0 24 24"><path d="${d}"/></svg><span>${name}</span>`; b.onclick = () => annSetTool(t); tools.appendChild(b); });
+  tools.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tool === annTool));
+  const l = annEdit ? [annEdit.a] : annSelList(), a = l[0], x = props.scrollLeft, ts = l.length ? l.map(q => q.t) : [annTool], has = s => ts.some(t => s.includes(t));
+  // 選んでいる時はその注釈の値を欄に出す
+  const P = a ? { ...annP, ...a, fillOn: !!a.fill, solid: !!a.solid, fillColor: a.fill || annP.fillColor } : annP;
+  props.innerHTML = '';
+  const E = (tag, o, par) => { const e = Object.assign(document.createElement(tag), o); (par || props).appendChild(e); return e; };
+  const B = (s, fn, title, cls) => E('button', { type: 'button', textContent: s, onclick: fn, title: title || s, className: cls || '' });
+  const Lb = s => E('span', { textContent: s, className: 'ann-lb' });
+  const Num = (label, k, v, lo, hi, st, ph) => {   // − 値 ＋
+    Lb(label); const set = n => annSetProp(k, Math.min(hi, Math.max(lo, Math.round(n * 100) / 100))), cur = () => { const n = parseFloat(v); return Number.isFinite(n) ? n : lo; };
+    B('−', () => set(cur() - st), label + 'を小さく', 'sm'); const i = E('input', { type: 'text', inputMode: 'decimal', value: v == null ? '' : v, placeholder: ph || '', title: label }); i.dataset.k = k;
+    i.onchange = () => { const n = parseFloat(i.value); if (Number.isFinite(n)) set(n); else if (ph) annSetProp(k, null); else annBar(); };
+    B('＋', () => set(cur() + st), label + 'を大きく', 'sm');
+  };
+  const Colors = k => { PE_COLORS.forEach(c => { const b = B('', () => annSetProp(k, c), c, 'sw' + (P[k] === c ? ' on' : '')); b.style.background = c; }); const c = E('input', { type: 'color', value: P[k], title: 'ほかの色' }); c.onchange = () => annSetProp(k, c.value); };
+  const Chk = (s, k) => { const b = B(s, () => annSetProp(k, !P[k]), s, P[k] ? 'on' : ''); b.dataset.k = k; };
+  const Sel = (k, opts) => { const s = E('select', { title: k }); s.dataset.k = k; opts.forEach(([v, t]) => E('option', { value: v, textContent: t }, s)); s.value = P[k]; s.onchange = () => annSetProp(k, s.value); };
+  if (annPath) { B('✓ 確定', annPathEnd, '', 'ok'); B('✕ やめる', () => { annPath = null; annOverlay(); annBar(); }); }
+  if (annEdit) B('✓ 確定', () => annEditEnd(true), '', 'ok');
+  if (annTool === 'select' && (annFrom || annLast)) B('↩ ' + annToolName(annFrom || annLast), annToggleSelect, '作成の道具に戻る', 'ok');
+  if (l.length && !annEdit) {
+    B('🗑 削除', annDelete); B('⧉ 複製', () => annDuplicate(annSelList(), annPx(16)));
+    if (l.length === 1 && a.t === 'FreeText') B('✎ 打ち直す', () => annEditOpen(annSelList()[0]));
+  }
+  if (annTool === 'select' && !l.length) { Lb(annList().length ? '注釈を押すと選べます。何も無い所から引くと囲んで選べます' : 'まだ注釈はありません。上の道具を選んでください'); props.scrollLeft = 0; return; }
+  if (annTool === 'Seq' && !l.length) { Lb('次の番号'); const i = E('input', { type: 'text', inputMode: 'numeric', value: annSeqNext, title: '次の番号' }); i.onchange = () => { const n = parseInt(i.value, 10); if (n >= 0) annSeqNext = n; annBar(); }; B('↺ 1から', () => { annSeqNext = 1; annBar(); }); }
+  Colors('color');
+  if (ts.some(t => t !== 'FreeText')) Num('太さ', 'width', P.width, 0.5, 30, P.width < 2 ? 0.5 : 1);
+  if (has(['FreeText', 'Seq'])) { Num('大きさ', 'size', P.size, 2, 999, 1); Sel('font', [['gothic', 'ゴシック'], ['mincho', '明朝'], ['meiryo', 'メイリオ'], ['mono', '等幅']]); }
+  if (has(['FreeText'])) { Num('字間', 'pitch', P.pitch, 0.5, 3, 0.05); Num('行間', 'lineH', P.lineH, 0.8, 3, 0.05); }
+  if (has(['Seq'])) { Lb('囲い'); Sel('enc', [['circle', '○'], ['rect', '□'], ['tri', '△'], ['none', 'なし']]); }
+  Chk('白フチ', 'halo'); if (P.halo) Num('フチの太さ', 'haloW', P.haloW, 0.5, 20, 0.5, '自動');
+  if (has(ANN_FILL)) { Chk('塗り', 'fillOn'); if (P.fillOn) { Chk('濃く塗る', 'solid'); Colors('fillColor'); } }
+  Num('濃さ%', 'opacity', P.opacity, 10, 100, 10);
+  if (l.length && !annEdit) { B('⇋ 左右反転', () => annFlip(true)); B('⇅ 上下反転', () => annFlip(false)); }
+  // 欄を押しても、打っている文字のフォーカスを奪わない
+  if (annEdit) props.querySelectorAll('button').forEach(b => b.addEventListener('pointerdown', e => e.preventDefault()));
+  props.scrollLeft = x;
+}
+function annModeChanged(on) {
+  if (annH.kind !== 'plan') return;
+  document.getElementById(annH.view).classList.toggle('ann-mode', on);
+  if (annEdit) annEditEnd(true);
+  annAbort(true); annSel = []; if (!on) annFrom = null;
+  annRender(); annBar();
+}
+function annKey(e) {
+  if (!annOn() || (annH.kind === 'plan' && document.querySelector('.modal-overlay.open')) || e.isComposing || e.keyCode === 229) return;
+  if (e.target.id === 'ann-edit') {   // Enter＝確定・Shift+Enter＝改行・Esc＝取消。画面のキーボードでは Enter＝改行（確定は枠の外か ✓）
+    if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); annEditEnd(true); } else if (e.key === 'Escape') { e.preventDefault(); annEditEnd(false); }
+    return;
+  }
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+  const c = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), l = annSelList();
+  if (c && k === 'z') { e.shiftKey ? annDoRedo() : annDoUndo(); } else if (c && k === 'y') annDoRedo();
+  else if (c && k === 'a') { if (annTool !== 'select') annSetTool('select', annTool); annSel = annList().map(a => a.id); annOverlay(); annBar(); }
+  else if (c && k === 'c') { if (!l.length) return; annClip = { items: JSON.parse(JSON.stringify(l)), n: 0 }; annNote(`${l.length}件をコピーしました`); }
+  else if (c && k === 'v') { if (!annClip) return; if (annTool !== 'select') annSetTool('select', annTool); annDuplicate(annClip.items, ++annClip.n * 10 * annU()); }
+  else if (c) return;
+  else if (e.key === 'Escape') { if (annPath || annDraw || annDrag || annMarq) { annAbort(true); annOverlay(); annBar(); } else if (annTool === 'select' && annFrom) annToggleSelect(); else { annSel = []; annOverlay(); annBar(); } }
+  else if (e.key === 'Enter') { if (!annPath) return; annPathEnd(); }
+  else if (e.key === 'Delete' || e.key === 'Backspace') { if (annPath) annDoUndo(); else annDelete(); }
+  else if (e.key === ' ') annToggleSelect();
+  else if (e.key.startsWith('Arrow') && l.length) {
+    const dx = { ArrowLeft: -1, ArrowRight: 1 }[e.key] || 0, dy = { ArrowUp: -1, ArrowDown: 1 }[e.key] || 0, s = (e.shiftKey ? 10 : 1) * annU();
+    if (!e.altKey) annReplace(l.map(a => annMap(a, p => [p[0] + dx * s, p[1] + dy * s])));
+    else { const g = l.filter(a => a.t !== 'FreeText' && a.t !== 'Seq'); if (!g.length) return; const q = 1 + (dx || -dy) * (e.shiftKey ? .1 : .02), b = annSelBox(g), x = (b[0] + b[2]) / 2, y = (b[1] + b[3]) / 2; annReplace(g.map(a => annMap(a, p => [x + (p[0] - x) * q, y + (p[1] - y) * q]))); }
+  } else return;
+  e.preventDefault();
+}
+function setupAnn() {
+  const ed = document.getElementById('ann-edit');
+  ['plan-view', 'pe-view'].forEach(id => {
+    const v = document.getElementById(id), own = f => e => { if (annH.view === id) f(e); };
+    v.addEventListener('pointerdown', own(annDown)); v.addEventListener('pointermove', own(annMove)); v.addEventListener('pointerup', own(annUp));
+    v.addEventListener('mousedown', own(e => { if (annOn() && e.target.id !== 'ann-edit') e.preventDefault(); })); // 文字の欄からフォーカスを奪わない・ブラウザの文字選択とつかんで運ぶ動きを止める
+    v.addEventListener('pointercancel', own(() => { if (annOn() && annPtr) { annAbort(); annRender(); } }));
+  });
+  ed.addEventListener('input', () => annEditPlace()); ed.addEventListener('blur', () => setTimeout(() => { if (annEdit && document.activeElement !== ed && !document.activeElement.closest('#ann-bar')) annEditEnd(true); }, 0));
+  document.addEventListener('keydown', annKey);
 }
 
 // ========== MODAL ==========
@@ -3322,26 +3827,14 @@ function editCurrentPhoto() {
 // 七色（赤橙黄緑青藍紫）＋白黒。注釈は ann[] にベクター保持（再編集可）。
 // 写真は元の縦横（撮影写真は既に4:3）で扱い余白なし。表示/台帳用に rendered をキャッシュ。
 const PE_COLORS = ['#ff1a1a','#ff8c00','#ffd400','#1fbf3f','#2979ff','#3d2bd6','#b13bff','#ffffff','#000000'];
-const PE_FONTS = [ {key:'gothic',label:'ゴシック'}, {key:'mincho',label:'明朝'}, {key:'meiryo',label:'メイリオ'} ];
 function _peFontFamily(font) {
   // システムフォント優先（Windowsは実フォント）→ 無ければWebフォントにフォールバック
   if (font==='mincho') return '"MS Mincho","ＭＳ 明朝","Yu Mincho","Hiragino Mincho ProN","Noto Serif JP",serif';
   if (font==='meiryo') return '"Meiryo","メイリオ","Zen Kaku Gothic New",sans-serif';
   return '"MS Gothic","ＭＳ ゴシック","Yu Gothic","Noto Sans JP",sans-serif';
 }
-// Webフォント名（プリロード/読み込み確認用）
-const PE_WEBFONTS = ['Noto Sans JP','Noto Serif JP','Zen Kaku Gothic New'];
-function _pePreloadFonts() {
-  if (!document.fonts || !document.fonts.load) return;
-  PE_WEBFONTS.forEach(f => { try { document.fonts.load('700 40px "'+f+'"'); document.fonts.load('400 40px "'+f+'"'); } catch(_){} });
-  document.fonts.ready.then(() => { if (peState) _peRedraw(); }); // 読み込み完了で再描画
-}
 const PE_MAXRES = 2200;                                    // 編集/焼き込みの最大解像度（長辺）
-const PE_SIZE_MIN = 1, PE_SIZE_MAX = 30, PE_SIZE_DEF = 8; // サイズ(px, 画面基準)
-let peState = null; // {pin,index,img,ann,tool,color,wpx,cur,view:{scale,tx,ty}}
-const _pePointers = new Map();
-let _pePinch = null;
-let _peDrag = null;   // 選択図形のドラッグ移動用 {idx, sx, sy, orig}
+let peState = null; // 写真の描き込み中 { id, pin, index, anns, T 表示の位置と倍率, fit }
 
 // 画像の作業解像度（元の縦横を保ち、長辺を PE_MAXRES に収める）
 function _peImgRes(img) {
@@ -3403,13 +3896,13 @@ function compositePhoto(photo) {
     if (!photo.ann || !photo.ann.length) { resolve(null); return; }
     const im = new Image();
     im.onload = () => {
-      const render = () => {
+      const render = async () => {
         const res=_peImgRes(im);
         const c=document.createElement('canvas'); c.width=res.w; c.height=res.h;
         const ctx=c.getContext('2d');
         ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
         _peDrawPhoto(ctx, im, res.w, res.h);
-        photo.ann.forEach(s => _peShapeDraw(ctx,s,res.w,res.h));
+        try { await photoAnnDraw(ctx, photo, res.w, res.h, im.naturalWidth, im.naturalHeight); } catch (e) { alert(e.message); }
         let url; try { url=c.toDataURL('image/jpeg',0.92); } catch(e){ url=photo.src; }
         resolve(url);
       };
@@ -3513,13 +4006,13 @@ function compositePhotoFull(photo, forceBoard) {
     if (!hasAnn && !hasBoard) { resolve(null); return; }
     const im = new Image();
     im.onload = () => {
-      const render = () => {
+      const render = async () => {
         const res = _peImgRes(im);
         const c = document.createElement('canvas'); c.width = res.w; c.height = res.h;
         const ctx = c.getContext('2d');
         ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
         _peDrawPhoto(ctx, im, res.w, res.h);
-        if (hasAnn) photo.ann.forEach(s => _peShapeDraw(ctx, s, res.w, res.h));
+        if (hasAnn) { try { await photoAnnDraw(ctx, photo, res.w, res.h, im.naturalWidth, im.naturalHeight); } catch (e) { alert(e.message); } }
         if (hasBoard) _drawChalkboard(ctx, photo, res.w, res.h);
         let url; try { url = c.toDataURL('image/jpeg', 0.92); } catch (e) { url = photo.src; }
         resolve(url);
@@ -3539,422 +4032,91 @@ async function ensureRenderedFull(photo) {
   return photo.renderedFull;
 }
 
+// 前の版の注釈（{tool, 0..1の座標}）を、今の注釈（{t, 画素の座標}）へ移す
+function annFromOld(list, W, H) {
+  const u = Math.max(W, H) / 300, num = v => Math.round(v * 100) / 100;
+  return (list || []).map(s => {
+    if (s.t) return JSON.parse(JSON.stringify(s));
+    const b = { id: annNewId(), color: s.color, width: num(Math.max(1, (s.w || 0.01) * W) / u), opacity: 100, halo: false, haloW: null }, P = (x, y) => [x * W, y * H];
+    if (s.tool === 'pen') return { ...b, t: 'Ink', pts: (s.pts || []).map(p => P(p[0], p[1])) };
+    if (s.tool === 'line' || s.tool === 'arrow') return { ...b, t: s.tool === 'line' ? 'Line' : 'Arrow', pts: [P(s.x1, s.y1), P(s.x2, s.y2)] };
+    if (s.tool === 'circle') { const c = s.r != null ? P(s.x, s.y) : P((s.x1 + s.x2) / 2, (s.y1 + s.y2) / 2), rx = s.r != null ? s.r * W : Math.abs(s.x2 - s.x1) / 2 * W, ry = s.r != null ? s.r * W : Math.abs(s.y2 - s.y1) / 2 * H; return { ...b, t: 'Circle', width: 0.5, fill: s.color, solid: true, rect: [c[0] - rx, c[1] - ry, c[0] + rx, c[1] + ry] }; }
+    if (s.tool === 'text') {
+      const a = { ...b, t: 'FreeText', text: s.text || '', size: num((s.size || 0.03) * W / u), font: s.font === 'mincho' ? 'mincho' : s.font === 'meiryo' ? 'meiryo' : 'gothic', pitch: 1, lineH: 1.25, halo: true, bold: true, rect: [0, 0, 0, 0] };
+      if (s.angle) a.angle = s.angle;
+      a.haloW = num(a.size * 0.02); annFit(a, u);
+      const w = a.rect[2], h = a.rect[3], c = P(s.x, s.y); a.rect = [c[0] - w / 2, c[1] - h / 2, c[0] + w / 2, c[1] + h / 2];
+      return a;
+    }
+    return null;
+  }).filter(a => a && (a.t !== 'Ink' || a.pts.length > 1));
+}
+// 写真の注釈を焼き込む（今の形は SVG、前の版の形はそのまま）
+async function photoAnnDraw(ctx, photo, W, H, w0, h0) {
+  photo.ann.filter(s => !s.t).forEach(s => _peShapeDraw(ctx, s, W, H));
+  await annBurn(ctx, photo.ann.filter(s => s.t), W, H, w0, h0, 300);
+}
 function openPhotoEditor(pin, index) {
   const photo = pin.photos[index];
   if (!photo) return;
-  const im = new Image();
+  const im = document.getElementById('pe-img');
   im.onload = () => {
-    peState = {
-      pin, index, img: im,
-      ann: photo.ann ? JSON.parse(JSON.stringify(photo.ann)) : [],
-      tool: 'pen', color: PE_COLORS[0], wpx: PE_SIZE_DEF, font: 'gothic', cur: null, sel: null,
-      view: { scale:1, tx:0, ty:0 },
-    };
-    _pePointers.clear(); _pePinch=null; _peDrag=null;
+    im.onload = null;
     document.getElementById('photo-editor').classList.add('open');
-    _pePreloadFonts();
-    _peBuildControls();
-    _peUpdateSelBar();
-    _peLayout();
+    peState = { id: 'photo:' + pin.id + ':' + index, pin, index, anns: annFromOld(photo.ann, im.naturalWidth, im.naturalHeight), T: { x: 0, y: 0, scale: 1 }, fit: 1 };
+    annHostSet(annPhotoHost);
+    peFit();
   };
+  im.src = '';
   im.src = photo.src;
 }
 function closePhotoEditor() {
+  if (!peState) return;
+  if (annEdit) annEditEnd(false);
   document.getElementById('photo-editor').classList.remove('open');
-  peState = null; _pePointers.clear(); _pePinch=null; _peDrag=null;
-  _peUpdateSelBar();
+  peState = null;
+  annHostSet(annPlanHost);
 }
-
-// ズーム前の表示幅(px)
-function _peDispW() {
-  const cv=document.getElementById('pe-canvas');
-  const sc=(peState.view && peState.view.scale) || 1;
-  return (cv.getBoundingClientRect().width / sc) || cv.width || 1;
+// 写真全体が入る大きさにする
+function peFit() {
+  const v = document.getElementById('pe-view'), im = document.getElementById('pe-img'), T = peState.T;
+  peState.fit = T.scale = Math.min(v.clientWidth / im.naturalWidth, v.clientHeight / im.naturalHeight);
+  T.x = (v.clientWidth - im.naturalWidth * T.scale) / 2; T.y = (v.clientHeight - im.naturalHeight * T.scale) / 2;
+  peApply();
 }
-// サイズ(px, 画面基準) → 正規化(幅に対する割合)。線の太さ・●の半径に使う。
-function _peSizeFrac() { return peState.wpx / _peDispW(); }
-// 図形に「サイズ(px)」を適用（種類別：線=太さ / ●=半径 / 文字=フォント高）
-function _peSetShapeSize(s, px) {
-  const frac=px/_peDispW();
-  if (s.tool==='circle' && s.r!=null) s.r=frac;
-  else if (s.tool==='text') s.size=frac*2.4;
-  else s.w=frac; // pen / line / arrow
+function peApply() {
+  const T = peState.T;
+  document.getElementById('pe-img').style.transform = `translate(${T.x}px, ${T.y}px) scale(${T.scale})`;
+  annOverlay();
 }
-// 図形の現在サイズ → スライダー px（範囲内に丸める）
-function _pePxFromShape(s) {
-  let frac;
-  if (s.tool==='circle' && s.r!=null) frac=s.r;
-  else if (s.tool==='text') frac=(s.size||0.03)/2.4;
-  else frac=(s.w||0.01);
-  return Math.round(Math.max(PE_SIZE_MIN, Math.min(PE_SIZE_MAX, frac*_peDispW())));
+// (x, y)＝今の指の中心、(x0, y0)＝始めの中心（表示の座標）。始めに中心の下にあった点を中心の下に保つ
+function peZoom(T0, scale, x0, y0, x, y) {
+  const T = peState.T, s = Math.max(peState.fit, Math.min(peState.fit * 8, scale));
+  if (s <= peState.fit * 1.001) { peFit(); return; }
+  T.x = x - (x0 - T0.x) / T0.scale * s; T.y = y - (y0 - T0.y) / T0.scale * s; T.scale = s;
+  peApply();
 }
-
-function _peApplyView() {
-  const cv=document.getElementById('pe-canvas'); if(!cv||!peState) return;
-  const v=peState.view;
-  cv.style.transform = `translate(${v.tx}px, ${v.ty}px) scale(${v.scale})`;
-}
-function _peResetView() { if(peState){ peState.view={scale:1,tx:0,ty:0}; _peApplyView(); } }
-
-function _peLayout() {
-  if (!peState) return;
-  const cv=document.getElementById('pe-canvas');
-  const res=_peImgRes(peState.img);
-  // 内部解像度＝ネイティブ（最大2200）。表示サイズは指定せず、
-  // CSS(max-width/height:100%)に任せる＝縦横比が必ず維持され引き伸ばされない。
-  cv.width=res.w; cv.height=res.h;
-  cv.style.width=''; cv.style.height='';
-  _peResetView();
-  _peRedraw();
-}
-function _peRedraw() {
-  if (!peState) return;
-  const cv=document.getElementById('pe-canvas');
-  const ctx=cv.getContext('2d');
-  ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
-  ctx.clearRect(0,0,cv.width,cv.height);
-  _peDrawPhoto(ctx, peState.img, cv.width, cv.height);
-  peState.ann.forEach(s => _peShapeDraw(ctx,s,cv.width,cv.height));
-  if (peState.cur) _peShapeDraw(ctx,peState.cur,cv.width,cv.height);
-  if (peState.sel!=null && peState.ann[peState.sel]) _peDrawSelBox(ctx, peState.ann[peState.sel], cv.width, cv.height);
-}
-
-function _peBuildControls() {
-  if (!peState) return;
-  document.querySelectorAll('#photo-editor .pe-tool').forEach(b => {
-    b.classList.toggle('active', b.dataset.tool===peState.tool);
-    b.onclick = () => {
-      peState.tool=b.dataset.tool;
-      if (peState.tool!=='select') { peState.sel=null; _peUpdateSelBar(); }
-      _peBuildControls(); _peRedraw();
-    };
-  });
-  const selShape = (peState.sel!=null) ? peState.ann[peState.sel] : null;
-  // 色（選択中はその図形にも即適用。表示は対象の現在色）
-  const cw=document.getElementById('pe-colors'); cw.innerHTML='';
-  const curColor = selShape ? selShape.color : peState.color;
-  PE_COLORS.forEach(col => {
-    const b=document.createElement('button');
-    b.className='pe-color'+(col===curColor?' active':'');
-    b.style.background=col;
-    if (col==='#ffffff' || col==='#000000') b.style.border='2px solid #888'; // 白・黒は背景に同化するので枠線
-    b.onclick=()=>{ peState.color=col; if(selShape){ selShape.color=col; _peRedraw(); } _peBuildControls(); };
-    cw.appendChild(b);
-  });
-  // サイズ（選択中はその図形に適用。表示は対象の現在サイズ）
-  const sl=document.getElementById('pe-size');
-  const val=document.getElementById('pe-size-val');
-  if (sl) {
-    const curPx = selShape ? _pePxFromShape(selShape) : peState.wpx;
-    sl.min=PE_SIZE_MIN; sl.max=PE_SIZE_MAX; sl.value=curPx;
-    if (val) val.textContent = curPx+'px';
-    sl.oninput = () => {
-      const px=parseInt(sl.value,10)||PE_SIZE_DEF;
-      if (val) val.textContent=px+'px';
-      if (selShape) { _peSetShapeSize(selShape, px); _peRedraw(); }
-      else peState.wpx=px;
-    };
-  }
-  // フォント（テキスト選択中 or テキストツール時のみ表示）
-  const fw=document.getElementById('pe-fonts');
-  if (fw) {
-    const isTextCtx = (peState.tool==='text') || (selShape && selShape.tool==='text');
-    fw.style.display = isTextCtx ? '' : 'none';
-    fw.innerHTML='';
-    if (isTextCtx) {
-      const curFont = (selShape && selShape.tool==='text') ? (selShape.font||'gothic') : peState.font;
-      PE_FONTS.forEach(f => {
-        const b=document.createElement('button');
-        b.className='pe-font'+(f.key===curFont?' active':'');
-        b.textContent=f.label; b.style.fontFamily=_peFontFamily(f.key);
-        b.onclick=()=>{ peState.font=f.key; if(selShape && selShape.tool==='text'){ selShape.font=f.key; _peRedraw(); } _peBuildControls(); };
-        fw.appendChild(b);
-      });
-    }
-  }
-}
-
-function peUndo() { if (peState && peState.ann.length) { peState.ann.pop(); peState.sel=null; _peUpdateSelBar(); _peBuildControls(); _peRedraw(); } }
-function peClear() { if (peState && peState.ann.length && confirm('描いた線をすべて消しますか？')) { peState.ann=[]; peState.sel=null; _peUpdateSelBar(); _peBuildControls(); _peRedraw(); } }
-
-// ----- オブジェクト選択（移動 / 複製 / 削除） -----
-function _peUpdateSelBar() {
-  const bar=document.getElementById('pe-selbar');
-  if (bar) bar.classList.toggle('show', !!(peState && peState.sel!=null));
-}
-function _peDistSeg(px,py,x1,y1,x2,y2) {
-  const dx=x2-x1, dy=y2-y1; const L2=dx*dx+dy*dy;
-  let t = L2 ? ((px-x1)*dx+(py-y1)*dy)/L2 : 0;
-  t=Math.max(0,Math.min(1,t));
-  return Math.hypot(px-(x1+t*dx), py-(y1+t*dy));
-}
-function _peHitTest(x,y) {
-  const cv=document.getElementById('pe-canvas'); const W=cv.width, H=cv.height;
-  const px=x*W, py=y*H, tol=0.03*W;
-  for (let i=peState.ann.length-1; i>=0; i--) {
-    const s=peState.ann[i]; const lw=(s.w||0.01)*W;
-    if (s.tool==='circle') {
-      if (s.r!=null) { if (Math.hypot(px-s.x*W, py-s.y*H) <= s.r*W+tol) return i; }
-      else {
-        const cx=(s.x1+s.x2)/2*W, cy=(s.y1+s.y2)/2*H;
-        const rx=Math.abs(s.x2-s.x1)/2*W+tol, ry=Math.abs(s.y2-s.y1)/2*H+tol;
-        const nx=(px-cx)/(rx||1), ny=(py-cy)/(ry||1);
-        if (nx*nx+ny*ny <= 1) return i;
-      }
-    } else if (s.tool==='pen') {
-      if (s.pts.length===1) { if (Math.hypot(px-s.pts[0][0]*W, py-s.pts[0][1]*H)<=tol+lw/2) return i; }
-      for (let k=1;k<s.pts.length;k++) {
-        if (_peDistSeg(px,py, s.pts[k-1][0]*W,s.pts[k-1][1]*H, s.pts[k][0]*W,s.pts[k][1]*H) <= tol+lw/2) return i;
-      }
-    } else if (s.tool==='text') {
-      const fpx=(s.size||0.03)*W, tw=(s.text?s.text.length:1)*fpx*0.6, th=fpx;
-      if (Math.abs(px-s.x*W)<=tw/2+tol && Math.abs(py-s.y*H)<=th/2+tol) return i;
-    } else { // line / arrow
-      if (_peDistSeg(px,py, s.x1*W,s.y1*H, s.x2*W,s.y2*H) <= tol+lw/2) return i;
-    }
-  }
-  return null;
-}
-function _peTranslateShape(s, orig, dx, dy) {
-  if (s.tool==='pen') s.pts = orig.pts.map(p => [p[0]+dx, p[1]+dy]);
-  else if (s.tool==='text') { s.x=orig.x+dx; s.y=orig.y+dy; }
-  else if (s.tool==='circle' && orig.r!=null) { s.x=orig.x+dx; s.y=orig.y+dy; }
-  else { s.x1=orig.x1+dx; s.y1=orig.y1+dy; s.x2=orig.x2+dx; s.y2=orig.y2+dy; }
-}
-// 中心(cxN,cyN)基準で 拡大(scale)・回転(ang) を適用（ピクセル空間で計算）
-function _peApplyTransform(s, orig, cxN, cyN, scale, ang, W, H) {
-  const cx=cxN*W, cy=cyN*H, cosA=Math.cos(ang), sinA=Math.sin(ang);
-  const tp=(nx,ny)=>{ let px=nx*W-cx, py=ny*H-cy; px*=scale; py*=scale; const rx=px*cosA-py*sinA, ry=px*sinA+py*cosA; return [(rx+cx)/W,(ry+cy)/H]; };
-  if (s.tool==='pen') { s.pts=orig.pts.map(p=>tp(p[0],p[1])); s.w=(orig.w||0.01)*scale; }
-  else if (s.tool==='text') { const [nx,ny]=tp(orig.x,orig.y); s.x=nx; s.y=ny; s.size=(orig.size||0.03)*scale; s.angle=(orig.angle||0)+ang; }
-  else if (s.tool==='circle' && orig.r!=null) { const [nx,ny]=tp(orig.x,orig.y); s.x=nx; s.y=ny; s.r=orig.r*scale; }
-  else { const a=tp(orig.x1,orig.y1), b=tp(orig.x2,orig.y2); s.x1=a[0];s.y1=a[1];s.x2=b[0];s.y2=b[1]; s.w=(orig.w||0.01)*scale; }
-  s.rot=(orig.rot||0)+ang; // 作成時(水平)からの絶対回転角を保持（表示用）
-}
-// キャンバス内部px / 画面px の比（ハンドルを画面上で一定サイズにするため）
-function _peDispScale() {
-  const cv=document.getElementById('pe-canvas');
-  const sc=(peState.view&&peState.view.scale)||1;
-  const dispW=(cv.getBoundingClientRect().width/sc)||cv.width||1;
-  return cv.width/dispW;
-}
-// 選択図形のハンドル位置（ピクセル）
-function _peSelHandles(s) {
-  const cv=document.getElementById('pe-canvas'); const W=cv.width, H=cv.height;
-  const b=_peShapeBBox(s); const k=_peDispScale();
-  const pad=Math.max(8*k, (s.w||0)*W/2+4);
-  const bx1=b.x1*W-pad, by1=b.y1*H-pad, bx2=b.x2*W+pad, by2=b.y2*H+pad;
-  return { k, bx1, by1, bx2, by2, scale:{x:bx2,y:by2}, rotate:{x:(bx1+bx2)/2, y:by2+30*k} };
-}
-// テキスト配置（タップ → 入力 → 選択状態に）
-function _peAddText(x,y) {
-  const t=window.prompt('テキストを入力'); if (t==null || t==='') return;
-  peState.ann.push({tool:'text', color:peState.color, x, y, size:_peSizeFrac()*2.4, angle:0, font:peState.font, text:t});
-  peState.sel=peState.ann.length-1; peState.tool='select';
-  _peBuildControls(); _peUpdateSelBar(); _peBuildControls(); _peRedraw();
-}
-function _peShapeBBox(s) { // 0..1 正規化の {x1,y1,x2,y2}
-  if (s.tool==='pen') {
-    let a=1,b=1,c=0,d=0; s.pts.forEach(p=>{a=Math.min(a,p[0]);b=Math.min(b,p[1]);c=Math.max(c,p[0]);d=Math.max(d,p[1]);});
-    return {x1:a,y1:b,x2:c,y2:d};
-  } else if (s.tool==='circle' && s.r!=null) {
-    return {x1:s.x-s.r, y1:s.y-s.r, x2:s.x+s.r, y2:s.y+s.r};
-  } else if (s.tool==='text') {
-    const cv=document.getElementById('pe-canvas'); const W=cv.width, H=cv.height;
-    const fpx=(s.size||0.03)*W, tw=(s.text?s.text.length:1)*fpx*0.6, th=fpx;
-    const hwn=(tw/2)/W, hhn=(th/2)/H;
-    return {x1:s.x-hwn, y1:s.y-hhn, x2:s.x+hwn, y2:s.y+hhn};
-  } else {
-    return {x1:Math.min(s.x1,s.x2), y1:Math.min(s.y1,s.y2), x2:Math.max(s.x1,s.x2), y2:Math.max(s.y1,s.y2)};
-  }
-}
-function _peDrawSelBox(ctx, s, W, H) {
-  const h=_peSelHandles(s); const k=h.k;
-  ctx.save();
-  ctx.strokeStyle='#00e5ff'; ctx.fillStyle='#00e5ff'; ctx.lineWidth=Math.max(1.5, 1.5*k);
-  ctx.setLineDash([6*k, 4*k]);
-  ctx.strokeRect(h.bx1, h.by1, h.bx2-h.bx1, h.by2-h.by1);
-  ctx.setLineDash([]);
-  // 回転ハンドルへの軸
-  ctx.beginPath(); ctx.moveTo((h.bx1+h.bx2)/2, h.by2); ctx.lineTo(h.rotate.x, h.rotate.y); ctx.stroke();
-  const r=9*k;
-  ctx.beginPath(); ctx.arc(h.rotate.x, h.rotate.y, r, 0, Math.PI*2); ctx.fill();   // 回転○
-  ctx.fillRect(h.scale.x-r, h.scale.y-r, r*2, r*2);                                 // 拡大縮小□
-  // 回転中は角度バッジを回転ハンドル上に表示
-  if (peState._rotDeg!=null) {
-    const txt=(peState._rotDeg>0?'+':'')+peState._rotDeg+'°';
-    ctx.font='bold '+(13*k)+'px sans-serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
-    const tw=ctx.measureText(txt).width;
-    const bx=(h.bx1+h.bx2)/2, by=h.by1-18*k; // 角度はオブジェクトの上に表示（下のレバーと重ならない）
-    ctx.fillStyle='rgba(0,0,0,0.7)'; ctx.fillRect(bx-tw/2-6*k, by-11*k, tw+12*k, 22*k);
-    ctx.fillStyle='#fff'; ctx.fillText(txt, bx, by);
-  }
-  ctx.restore();
-}
-function _peSelectDown(x,y) {
-  const cv=document.getElementById('pe-canvas'); const W=cv.width, H=cv.height;
-  // 既に選択中なら、まずハンドル（拡大□/回転○）を判定
-  if (peState.sel!=null && peState.ann[peState.sel]) {
-    const s=peState.ann[peState.sel]; const h=_peSelHandles(s);
-    const px=x*W, py=y*H, tol=20*h.k;
-    const b=_peShapeBBox(s); const cxN=(b.x1+b.x2)/2, cyN=(b.y1+b.y2)/2;
-    if (Math.hypot(px-h.rotate.x, py-h.rotate.y)<=tol) {
-      _peDrag={mode:'rotate', idx:peState.sel, orig:JSON.parse(JSON.stringify(s)), cxN, cyN, startAngle:Math.atan2(py-cyN*H, px-cxN*W)};
-      return;
-    }
-    if (Math.hypot(px-h.scale.x, py-h.scale.y)<=tol) {
-      _peDrag={mode:'scale', idx:peState.sel, orig:JSON.parse(JSON.stringify(s)), cxN, cyN, startDist:Math.hypot(px-cxN*W, py-cyN*H)||1};
-      return;
-    }
-  }
-  const idx=_peHitTest(x,y);
-  peState.sel = idx;
-  _peDrag = (idx!=null) ? { mode:'move', idx, sx:x, sy:y, orig: JSON.parse(JSON.stringify(peState.ann[idx])) } : null;
-  _peUpdateSelBar(); _peBuildControls(); _peRedraw();
-}
-function peDeselect() { if (peState) { peState.sel=null; _peDrag=null; _peUpdateSelBar(); _peBuildControls(); _peRedraw(); } }
-function peDeleteSel() {
-  if (peState && peState.sel!=null) { peState.ann.splice(peState.sel,1); peState.sel=null; _peDrag=null; _peUpdateSelBar(); _peBuildControls(); _peRedraw(); }
-}
-function peCopySel() {
-  if (!peState || peState.sel==null) return;
-  const dup = JSON.parse(JSON.stringify(peState.ann[peState.sel]));
-  _peTranslateShape(dup, JSON.parse(JSON.stringify(dup)), 0.03, 0.03); // 少しずらす
-  peState.ann.push(dup); peState.sel = peState.ann.length-1;
-  _peUpdateSelBar(); _peBuildControls(); _peRedraw();
-}
-
-function _peXY(e) {
-  const cv=document.getElementById('pe-canvas');
-  const r=cv.getBoundingClientRect(); // CSS transform(ズーム/パン)が反映される
-  let x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height;
-  return [Math.max(0,Math.min(1,x)), Math.max(0,Math.min(1,y))];
-}
-
-// ----- ピンチ拡大縮小 / パン -----
-function _peTwoPts() { return [..._pePointers.values()].slice(0,2); }
-function _peStartPinch() {
-  const [p1,p2]=_peTwoPts(); if (!p1||!p2) return;
-  _pePinch = {
-    dist: Math.hypot(p1.x-p2.x, p1.y-p2.y) || 1,
-    mid: {x:(p1.x+p2.x)/2, y:(p1.y+p2.y)/2},
-    scale0: peState.view.scale, tx0: peState.view.tx, ty0: peState.view.ty,
-  };
-}
-function _peDoPinch() {
-  if (!_pePinch) { _peStartPinch(); return; }
-  const [p1,p2]=_peTwoPts(); if(!p1||!p2) return;
-  const dist=Math.hypot(p1.x-p2.x,p1.y-p2.y);
-  const mid={x:(p1.x+p2.x)/2,y:(p1.y+p2.y)/2};
-  let sc=Math.max(1, Math.min(8, _pePinch.scale0 * (dist/_pePinch.dist)));
-  peState.view.scale=sc;
-  peState.view.tx=_pePinch.tx0 + (mid.x-_pePinch.mid.x);
-  peState.view.ty=_pePinch.ty0 + (mid.y-_pePinch.mid.y);
-  if (sc<=1.001) { peState.view.tx=0; peState.view.ty=0; }
-  _peApplyView();
-}
-
-function _peDown(e) {
-  if (!peState) return;
-  e.preventDefault();
-  _pePointers.set(e.pointerId, {x:e.clientX,y:e.clientY});
-  try { e.target.setPointerCapture(e.pointerId); } catch(_){}
-  if (_pePointers.size>=2) { peState.cur=null; _peDrag=null; _peStartPinch(); _peRedraw(); return; }
-  const [x,y]=_peXY(e);
-  if (peState.tool==='select') { _peSelectDown(x,y); return; }
-  if (peState.tool==='text') { _peAddText(x,y); return; }
-  if (peState.tool==='circle') {
-    peState.cur = {tool:'circle', color:peState.color, x, y, r:_peSizeFrac()};   // タップで正円●
-  } else if (peState.tool==='pen') {
-    peState.cur = {tool:'pen', color:peState.color, w:_peSizeFrac(), pts:[[x,y]]};
-  } else {
-    peState.cur = {tool:peState.tool, color:peState.color, w:_peSizeFrac(), x1:x,y1:y,x2:x,y2:y};
-  }
-  _peRedraw();
-}
-function _peMove(e) {
-  if (!peState) return;
-  if (_pePointers.has(e.pointerId)) _pePointers.set(e.pointerId, {x:e.clientX,y:e.clientY});
-  if (_pePointers.size>=2) { e.preventDefault(); _peDoPinch(); return; }
-  if (peState.tool==='select') {
-    if (_peDrag) {
-      e.preventDefault();
-      const [mx,my]=_peXY(e);
-      const cv=document.getElementById('pe-canvas'); const W=cv.width, H=cv.height;
-      const s=peState.ann[_peDrag.idx];
-      if (_peDrag.mode==='move') {
-        _peTranslateShape(s, _peDrag.orig, mx-_peDrag.sx, my-_peDrag.sy);
-      } else if (_peDrag.mode==='scale') {
-        let sc=(Math.hypot(mx*W-_peDrag.cxN*W, my*H-_peDrag.cyN*H) / _peDrag.startDist);
-        sc=Math.max(0.1, Math.min(12, sc));
-        _peApplyTransform(s, _peDrag.orig, _peDrag.cxN, _peDrag.cyN, sc, 0, W, H);
-      } else if (_peDrag.mode==='rotate') {
-        const ang=Math.atan2(my*H-_peDrag.cyN*H, mx*W-_peDrag.cxN*W) - _peDrag.startAngle;
-        _peApplyTransform(s, _peDrag.orig, _peDrag.cxN, _peDrag.cyN, 1, ang, W, H);
-        let deg=(s.rot||0)*180/Math.PI; deg=((deg+180)%360+360)%360-180; // 水平=0°、-180〜180
-        peState._rotDeg=Math.round(deg);
-      }
-      _peRedraw();
-    }
-    return;
-  }
-  if (!peState.cur) return;
-  e.preventDefault();
-  const [x,y]=_peXY(e);
-  if (peState.cur.tool==='pen') {
-    const p=peState.cur.pts, last=p[p.length-1];
-    if (!last || Math.hypot(x-last[0], y-last[1])>0.003) p.push([x,y]);
-  } else if (peState.cur.tool==='circle') {
-    peState.cur.x=x; peState.cur.y=y;     // タップ位置へ●を配置（押したままで微調整可）
-  } else { peState.cur.x2=x; peState.cur.y2=y; }
-  _peRedraw();
-}
-function _peUp(e) {
-  if (!peState) return;
-  _pePointers.delete(e.pointerId);
-  if (_pePinch && _pePointers.size<2) _pePinch=null;
-  if (_pePointers.size>=2) { _peStartPinch(); return; }
-  if (peState.tool==='select') { _peDrag=null; peState._rotDeg=null; _peBuildControls(); return; }
-  if (!peState.cur) return;
-  const s=peState.cur; peState.cur=null;
-  let keep;
-  if (s.tool==='pen') keep=s.pts.length>1;
-  else if (s.tool==='circle') keep=true;   // タップで●を必ず配置
-  else keep=Math.hypot(s.x2-s.x1, s.y2-s.y1)>0.01;
-  if (keep) peState.ann.push(s);
-  _peRedraw();
-}
-function _peWheel(e) {
-  if (!peState) return;
-  e.preventDefault();
-  let sc=Math.max(1, Math.min(8, peState.view.scale * (e.deltaY<0 ? 1.1 : 1/1.1)));
-  peState.view.scale=sc;
-  if (sc<=1.001) { peState.view.tx=0; peState.view.ty=0; }
-  _peApplyView();
-}
-
 async function savePhotoEditor() {
   if (!peState) return;
-  const photo = peState.pin.photos[peState.index];
-  photo.ann = peState.ann;
+  if (annEdit) annEditEnd(true);
+  const st = peState, photo = st.pin.photos[st.index];
+  photo.ann = st.anns;
   photo.rendered = await compositePhoto(photo); // 注釈なしなら null（元画像にフォールバック）
   invalidateFull(photo); // 注釈が変わったので黒板入り合成を作り直す
   await save();
-  if (typeof _editingPin !== 'undefined' && _editingPin && _editingPin.id===peState.pin.id) renderPinPhotos(_editingPin);
+  if (_editingPin && _editingPin.id === st.pin.id) renderPinPhotos(_editingPin);
   closePhotoEditor();
 }
-
-// キャンバスのポインタ操作を1回だけ登録
-(function setupPhotoEditor(){
-  const cv=document.getElementById('pe-canvas');
-  if (!cv) return;
-  cv.addEventListener('pointerdown', _peDown);
-  cv.addEventListener('pointermove', _peMove);
-  cv.addEventListener('pointerup', _peUp);
-  cv.addEventListener('pointercancel', _peUp);
-  cv.addEventListener('wheel', _peWheel, {passive:false});
-  cv.addEventListener('dblclick', (e)=>{ e.preventDefault(); _peResetView(); });
-  window.addEventListener('resize', () => { if (peState) _peLayout(); });
+(function setupPhotoEditor() {
+  const v = document.getElementById('pe-view');
+  let pinch = null;
+  const mid = e => { const r = v.getBoundingClientRect(), a = e.touches[0], b = e.touches[1]; return [(a.clientX + b.clientX) / 2 - r.left, (a.clientY + b.clientY) / 2 - r.top, getTouchDist(e.touches)]; };
+  const own = e => e.target.id === 'ann-edit' && e.touches.length < 2; // 文字を打つ欄は素通し
+  v.addEventListener('touchstart', e => { if (own(e)) return; e.preventDefault(); if (peState && e.touches.length === 2) pinch = { m: mid(e), T: { ...peState.T } }; }, { passive: false });
+  v.addEventListener('touchmove', e => { if (own(e)) return; e.preventDefault(); if (!peState || !pinch || e.touches.length !== 2) return; const m = mid(e); peZoom(pinch.T, pinch.T.scale * m[2] / pinch.m[2], pinch.m[0], pinch.m[1], m[0], m[1]); }, { passive: false });
+  v.addEventListener('touchend', e => { if (e.touches.length < 2) pinch = null; if (!own(e)) e.preventDefault(); }, { passive: false });
+  v.addEventListener('wheel', e => { if (!peState) return; e.preventDefault(); const r = v.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top; peZoom({ ...peState.T }, peState.T.scale * (e.deltaY < 0 ? 1.1 : 1 / 1.1), x, y, x, y); }, { passive: false });
+  window.addEventListener('resize', () => { if (peState) peFit(); });
 })();
 
 function vDist(t) {
@@ -4092,17 +4254,33 @@ function _chalkboardRectN(photo, W, H) {
   const y = pos.charAt(0) === 't' ? margin : H - margin - totalH;
   return [x / W, y / H, boardW / W, totalH / H];
 }
+// 今の注釈を台帳アプリが読める前の形へ（線・手書き・1行の文字だけ。ほかの種類や、前の形で表せない飾りがあれば null）
+function annToOld(list, W, H) {
+  const u = Math.max(W, H) / 300, out = [];
+  for (const a of list) {
+    if (!a.t) { out.push(JSON.parse(JSON.stringify(a))); continue; }
+    const N = p => [p[0] / W, p[1] / H], b = { color: a.color, w: a.width * u / W };
+    if (a.opacity !== 100) return null;
+    if (a.t === 'Ink' && !a.halo) out.push({ tool: 'pen', ...b, pts: a.pts.map(N) });
+    else if (a.t === 'Line' && !a.halo) { const p = N(a.pts[0]), q = N(a.pts[1]); out.push({ tool: 'line', ...b, x1: p[0], y1: p[1], x2: q[0], y2: q[1] }); }
+    else if (a.t === 'FreeText' && a.halo && a.font === 'gothic' && a.pitch === 1 && !a.angle && !/\n/.test(a.text)) { const c = N([(a.rect[0] + a.rect[2]) / 2, (a.rect[1] + a.rect[3]) / 2]); out.push({ tool: 'text', color: a.color, x: c[0], y: c[1], size: a.size * u / W, angle: 0, font: 'gothic', text: a.text }); }
+    else return null;
+  }
+  return out;
+}
 async function _ledgerRawAnn(photo, isPlan) {
   if (!photo.ann || !photo.ann.length || !photo.src) return null;
   const dim = await _imgDims(photo.src);
   if (!dim || !dim.w || !dim.h) return null;
+  const ann = annToOld(photo.ann, dim.w, dim.h);
+  if (!ann) return null; // 台帳で直せる形に写せない種類がある写真は、焼き込んだ画像だけを渡す
   let board = photo.src, boardRect = null;
   if (!isPlan) {
     board = await compositePhotoFull(Object.assign({}, photo, { ann: [] }), true); // 黒板だけ焼き込む
     if (!board) return null;
     boardRect = _chalkboardRectN(photo, dim.res.w, dim.res.h);
   }
-  return { ann: JSON.parse(JSON.stringify(photo.ann)), plain: photo.src, board, w: dim.w, h: dim.h, boardRect };
+  return { ann, plain: photo.src, board, w: dim.w, h: dim.h, boardRect };
 }
 
 // ---- 帳票一式（検査表＋写真帳）用の追加項目 ikkatsu / cells[].meta ----
@@ -4135,13 +4313,15 @@ async function _ikkatsuPlan(floor) {
   if (!im || !im.naturalWidth || !im.naturalHeight) return null;
   const w0 = im.naturalWidth, h0 = im.naturalHeight, MAX = 4000;
   const m = Math.max(w0, h0);
-  if (m <= MAX) return { src, w: w0, h: h0 };
-  const w = Math.round(w0 * MAX / m), h = Math.round(h0 * MAX / m);
+  const anns = floor.anns && floor.anns.length;
+  if (m <= MAX && !anns) return { src, w: w0, h: h0 };
+  const k = Math.min(1, MAX / m), w = Math.round(w0 * k), h = Math.round(h0 * k);
   const cv = document.createElement('canvas');
   cv.width = w; cv.height = h;
   const ctx = cv.getContext('2d');
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
   ctx.drawImage(im, 0, 0, w, h);
+  await annBurn(ctx, floor.anns, w, h, w0, h0, 1190); // 注釈は図面に焼き込む
   const isJpeg = /^data:image\/jpe?g/i.test(src);
   return { src: isJpeg ? cv.toDataURL('image/jpeg', 0.9) : cv.toDataURL('image/png'), w, h };
 }
