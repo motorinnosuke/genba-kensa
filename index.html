@@ -61,7 +61,7 @@
   .folder-tab.active { background: var(--accent2); border-color: var(--accent); color: var(--text); }
   .floor-tab.add-btn, .folder-tab.add-btn { order: 1; border-style: dashed; color: var(--accent); background: transparent; }
   .folder-tab.add-btn { order: 2; }
-  #build-tag { order: 3; flex-shrink: 0; font-size: 10px; color: var(--text2); white-space: nowrap; }
+  #build-tag { position: absolute; top: 3px; right: 4px; z-index: 5; padding: 1px 5px; border-radius: 4px; font-size: 10px; line-height: 1.4; color: #fff; background: rgba(0,0,0,0.45); white-space: nowrap; pointer-events: none; } /* 図面の右上に重ねる（触っても反応しない） */
 
   /* MAIN CONTENT */
   #main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
@@ -628,7 +628,6 @@
     <div id="tabs-scroll">
       <div id="folder-tabs"></div>
       <div id="floor-tabs"></div>
-      <span id="build-tag">build 1230a</span>
     </div>
     <div id="summary-bar">
       <div class="summary-item" title="ピンの数"><div class="summary-dot" style="background:var(--accent)"></div><span id="sum-total">0</span></div>
@@ -640,6 +639,7 @@
 
   <div id="main">
     <div id="plan-view">
+      <span id="build-tag">build 1230b</span>
       <!-- 図面は canvas に「見えている範囲だけ」高精細で描く（deep-zoom）。
            plan-img は表示せず、描画元（高解像度ソース）として保持する。 -->
       <canvas id="plan-canvas"></canvas>
@@ -1268,7 +1268,7 @@ function loadFloorImage(floor) {
     const iw = img.naturalWidth, ih = img.naturalHeight;
     // 診断用：保存されている図面の実ピクセルサイズをヘッダーに表示
     const tag = document.getElementById('build-tag');
-    if (tag) tag.textContent = 'build 1230a · ' + iw + '×' + ih + 'px';
+    if (tag) tag.textContent = 'build 1230b · ' + iw + '×' + ih + 'px';
     const scale = Math.min(vw / iw, vh / ih, 1);
     fitScale = scale; // この倍率＝図面全体表示。ピンサイズの基準
     // 初期表示倍率より小さく縮小できるようにする（最小は初期倍率の0.6倍まで）
