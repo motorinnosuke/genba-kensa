@@ -556,21 +556,20 @@
   .status-row.bottom { margin: 10px 0 18px; }
   .status-row.bottom .status-chip { padding: 12px 4px; }
 
-  /* 横長カメラ：縦に持ったまま 4:3 の横向き写真を撮る。枠の中がそのまま写真になる */
-  #cam43 {
+  /* 縦で撮った写真から、使う 4:3 の横長の範囲を選ぶ画面 */
+  #crop43 {
     position: fixed; inset: 0; z-index: 500; display: none; flex-direction: column; background: #000; color: #fff;
-    padding: calc(8px + var(--safe-top)) 0 calc(14px + var(--safe-bottom));
+    padding: calc(8px + var(--safe-top)) 0 calc(12px + var(--safe-bottom)); touch-action: none; user-select: none; -webkit-user-select: none;
   }
-  #cam43.open { display: flex; }
-  #cam43 .c-top { display: flex; justify-content: space-between; padding: 0 10px; }
-  #cam43 .c-mid { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
-  #cam43 .c-frame { width: min(100vw, calc((100vh - 190px) * 4 / 3)); aspect-ratio: 4 / 3; overflow: hidden; background: #222; border: 1px solid rgba(255,255,255,0.6); }
-  #cam43 video { width: 100%; height: 100%; object-fit: cover; display: block; }
-  #cam43 .c-msg { font-size: 13px; color: #ccc; text-align: center; padding: 0 16px; line-height: 1.5; }
-  #cam43 .c-bottom { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 0 14px; }
-  #cam43 button { height: 40px; padding: 0 14px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.4); background: rgba(255,255,255,0.12); color: #fff; font-size: 13px; }
-  #cam43 #cam43-shot { width: 72px; height: 72px; padding: 0; border-radius: 50%; border: 5px solid #fff; background: var(--accent); }
-  #cam43 #cam43-shot:disabled { opacity: 0.3; }
+  #crop43.open { display: flex; }
+  #crop43 .k-msg { font-size: 14px; text-align: center; padding: 6px 12px 10px; }
+  #crop43 .k-mid { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  #crop43 .k-wrap { position: relative; overflow: hidden; line-height: 0; cursor: ns-resize; }
+  #crop43 img { display: block; max-width: 100vw; max-height: calc(100vh - 170px); max-height: calc(100dvh - 130px - var(--safe-top) - var(--safe-bottom)); pointer-events: none; -webkit-touch-callout: none; }
+  #crop43 .k-frame { position: absolute; left: 0; width: 100%; aspect-ratio: 4 / 3; box-sizing: border-box; border: 2px solid #fff; box-shadow: 0 0 0 9999px rgba(0,0,0,0.6); }
+  #crop43 .k-bottom { display: flex; gap: 8px; padding: 12px 12px 0; }
+  #crop43 button { height: 48px; padding: 0 14px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.4); background: rgba(255,255,255,0.12); color: #fff; font-size: 14px; white-space: nowrap; }
+  #crop43 #crop43-ok { flex: 1; border: none; background: var(--accent); font-weight: 700; font-size: 16px; }
 
   /* 図面の注釈 */
   #main { position: relative; }
@@ -610,7 +609,7 @@
     <div id="tabs-scroll">
       <div id="folder-tabs"></div>
       <div id="floor-tabs"></div>
-      <span id="build-tag">build 1229d</span>
+      <span id="build-tag">build 1229e</span>
     </div>
     <div id="summary-bar">
       <div class="summary-item" title="ピンの数"><div class="summary-dot" style="background:var(--accent)"></div><span id="sum-total">0</span></div>
@@ -781,20 +780,14 @@
   <div id="pe-view"><img id="pe-img" alt="" draggable="false"></div>
 </div>
 
-<!-- 横長カメラ（縦持ちのまま横向き写真を撮る） -->
-<div id="cam43">
-  <div class="c-top">
-    <button type="button" onclick="closeCam43()">✕ 閉じる</button>
-    <button type="button" id="cam43-torch" style="display:none" onclick="toggleCam43Torch()">🔦 ライト</button>
-  </div>
-  <div class="c-mid">
-    <div class="c-frame"><video id="cam43-video" playsinline muted autoplay></video></div>
-    <div class="c-msg" id="cam43-msg"></div>
-  </div>
-  <div class="c-bottom">
-    <span></span>
-    <button type="button" id="cam43-shot" aria-label="撮影" onclick="shootCam43()" disabled></button>
-    <button type="button" style="justify-self:end" onclick="cam43ToNative()">標準カメラ</button>
+<!-- 縦で撮った写真の横長の範囲選び -->
+<div id="crop43">
+  <div class="k-msg">上下に動かして、使う範囲を枠に入れてください</div>
+  <div class="k-mid"><div class="k-wrap"><img id="crop43-img" alt="" draggable="false"><div class="k-frame" id="crop43-frame"></div></div></div>
+  <div class="k-bottom">
+    <button type="button" onclick="closeCrop43(null)">やめる</button>
+    <button type="button" onclick="document.getElementById('camera-input').click()">撮り直す</button>
+    <button type="button" id="crop43-ok" onclick="closeCrop43(_crop43.pos)">この範囲で使う</button>
   </div>
 </div>
 
@@ -1233,7 +1226,7 @@ function loadFloorImage(floor) {
     const iw = img.naturalWidth, ih = img.naturalHeight;
     // 診断用：保存されている図面の実ピクセルサイズをヘッダーに表示
     const tag = document.getElementById('build-tag');
-    if (tag) tag.textContent = 'build 1229d · ' + iw + '×' + ih + 'px';
+    if (tag) tag.textContent = 'build 1229e · ' + iw + '×' + ih + 'px';
     const scale = Math.min(vw / iw, vh / ih, 1);
     fitScale = scale; // この倍率＝図面全体表示。ピンサイズの基準
     // 初期表示倍率より小さく縮小できるようにする（最小は初期倍率の0.6倍まで）
@@ -2506,9 +2499,8 @@ function renderPinPhotos(pin) {
   addBtn.innerHTML = '<span>📷</span><span>撮影</span>';
   addBtn.onclick = () => {
     state.pendingPhotoForPin = _editingPin.id;
-    // 縦に持っている時は横長カメラ。横に持っている時は標準のカメラで横向きに撮れる
-    if (window.innerHeight > window.innerWidth && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) openCam43();
-    else document.getElementById('camera-input').click();
+    // 縦でも横でも標準のカメラで撮る。縦で撮った時は、撮った後に横長の範囲を選ぶ（openCrop43）
+    document.getElementById('camera-input').click();
   };
 
   // ファイル（ギャラリー/Files/OneDrive）から写真をインポートするボタン
@@ -2680,132 +2672,52 @@ function movePhoto(pin, index, dir) {
   renderPinPhotos(pin);
 }
 
-// JPEG の EXIF から撮影向き(1〜8)を読む。無ければ 1。
-// iPhone の写真はこの値で「実際は横/縦」を表すため、無視すると倒れて保存される。
-function getJpegOrientation(buf) {
-  const view = new DataView(buf);
-  if (view.byteLength < 2 || view.getUint16(0, false) !== 0xFFD8) return 1; // JPEGでない
-  let offset = 2;
-  const len = view.byteLength;
-  while (offset + 4 <= len) {
-    const marker = view.getUint16(offset, false); offset += 2;
-    if (marker === 0xFFE1) { // APP1 (Exif)
-      if (offset + 8 > len) return 1;
-      if (view.getUint32(offset + 2, false) !== 0x45786966) return 1; // "Exif"
-      const little = view.getUint16(offset + 8, false) === 0x4949; // バイト順
-      const tiff = offset + 8;
-      const firstIFD = view.getUint32(tiff + 4, little);
-      let dir = tiff + firstIFD;
-      if (dir + 2 > len) return 1;
-      const n = view.getUint16(dir, little); dir += 2;
-      for (let i = 0; i < n; i++) {
-        const e = dir + i * 12;
-        if (e + 12 > len) break;
-        if (view.getUint16(e, little) === 0x0112) { // Orientation タグ
-          return view.getUint16(e + 8, little) || 1;
-        }
-      }
-      return 1;
-    } else if ((marker & 0xFF00) !== 0xFF00) {
-      return 1;
-    } else {
-      if (offset + 2 > len) return 1;
-      offset += view.getUint16(offset, false);
-    }
-  }
-  return 1;
-}
-
-// 画像ファイルを「正しい向き＋縮小＋JPEG圧縮」した dataURL に変換する。
-// iOS / Android どちらでも同じ結果になるよう、EXIF向きを自前で補正している。
-async function fileToCompressedDataUrl(file, maxSize, quality) {
-  const buf = await file.arrayBuffer();
-  const orientation = getJpegOrientation(buf);
-  const blob = new Blob([buf], { type: file.type || 'image/jpeg' });
-
-  // createImageBitmap は既定で「生のピクセル（自動回転なし）」を返すので、
-  // こちらで EXIF に従って回転させる。二重回転にならず、全環境で一貫する。
-  let source, manual = true;
+// 写真を 4:3 の横長にした dataURL を返す。元の画像から使う範囲だけを直接切り出し、長辺2200・JPEG 1回で仕上げる。
+// 向き（EXIF）は <img> がブラウザ側で直してくれるので、ここでは補正しない（補正すると二重に回る）。
+// choose=true で縦長の写真なら範囲を選ぶ画面を出す。false は中央。やめた時は null。
+async function fileToPhoto43(file, choose) {
+  const url = URL.createObjectURL(file);
   try {
-    source = await createImageBitmap(blob);
-  } catch (err) {
-    // 非常に古い環境向けフォールバック（<img> は自動回転するので手動回転しない）
-    manual = false;
-    source = await new Promise((res, rej) => {
+    const img = await new Promise((res, rej) => {
       const im = new Image();
       im.onload = () => res(im);
       im.onerror = rej;
-      im.src = URL.createObjectURL(blob);
+      im.src = url;
     });
-  }
-
-  const sw = source.width || source.naturalWidth;
-  const sh = source.height || source.naturalHeight;
-
-  // アスペクト比を保って縮小（長辺を maxSize に）
-  let w = sw, h = sh;
-  if (w > maxSize || h > maxSize) {
-    if (w > h) { h = Math.round(h * maxSize / w); w = maxSize; }
-    else { w = Math.round(w * maxSize / h); h = maxSize; }
-  }
-
-  const o = manual ? orientation : 1;
-  const swap = o >= 5 && o <= 8; // 90/270度回転は縦横が入れ替わる
-  const canvas = document.createElement('canvas');
-  canvas.width = swap ? h : w;
-  canvas.height = swap ? w : h;
-  const ctx = canvas.getContext('2d');
-  switch (o) {
-    case 2: ctx.transform(-1, 0, 0, 1, w, 0); break;
-    case 3: ctx.transform(-1, 0, 0, -1, w, h); break;
-    case 4: ctx.transform(1, 0, 0, -1, 0, h); break;
-    case 5: ctx.transform(0, 1, 1, 0, 0, 0); break;
-    case 6: ctx.transform(0, 1, -1, 0, h, 0); break;
-    case 7: ctx.transform(0, -1, -1, 0, h, w); break;
-    case 8: ctx.transform(0, -1, 1, 0, 0, w); break;
-    default: break;
-  }
-  ctx.drawImage(source, 0, 0, w, h);
-  if (source.close) source.close(); // ImageBitmap のメモリ解放
-  return canvas.toDataURL('image/jpeg', quality);
-}
-
-// 撮影写真を「向き補正 → 4:3に中央クロップ → 縮小」した dataURL にする。
-// これで保存画像が4:3になり、サムネも拡大表示もすべて4:3で揃う。
-async function fileToPhoto43(file) {
-  const oriented = await fileToCompressedDataUrl(file, 2200, 0.9); // 向き補正＋長辺2200（高画質）
-  const img = await new Promise((res, rej) => {
-    const im = new Image();
-    im.onload = () => res(im);
-    im.onerror = rej;
-    im.src = oriented;
-  });
-  const iw = img.naturalWidth, ih = img.naturalHeight;
-  const ratio = 4 / 3;
-  let cw, ch;
-  if (iw / ih >= ratio) { ch = ih; cw = Math.round(ih * ratio); } // 横長 → 左右をクロップ
-  else { cw = iw; ch = Math.round(iw / ratio); }                  // 縦長 → 上下をクロップ
-  const cx = Math.round((iw - cw) / 2), cy = Math.round((ih - ch) / 2);
-  const canvas = document.createElement('canvas');
-  canvas.width = cw; canvas.height = ch;
-  canvas.getContext('2d').drawImage(img, cx, cy, cw, ch, 0, 0, cw, ch);
-  return canvas.toDataURL('image/jpeg', 0.9);
+    const iw = img.naturalWidth, ih = img.naturalHeight, ratio = 4 / 3;
+    let cw, ch;
+    if (iw / ih >= ratio) { ch = ih; cw = Math.round(ih * ratio); } // 横長 → 左右をクロップ
+    else { cw = iw; ch = Math.round(iw / ratio); }                  // 縦長 → 上下をクロップ
+    let pos = 0.5;
+    if (choose && ih > iw) { pos = await openCrop43(url); if (pos === null) return null; }
+    const w = Math.min(cw, 2200), h = Math.round(w / ratio);
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(img, Math.round((iw - cw) / 2), Math.round((ih - ch) * pos), cw, ch, 0, 0, w, h);
+    return canvas.toDataURL('image/jpeg', 0.9);
+  } finally { URL.revokeObjectURL(url); }
 }
 
 // 撮影（1枚）／インポート（複数可）兼用。選んだ画像を順に4:3で取り込む。
 async function handleCameraCapture(input) {
-  await addPhotoFiles(Array.from(input.files || []));
-  input.value = ''; // 同じ写真を連続で選べるようにリセット
+  const files = Array.from(input.files || []);
+  if (files.length) closeCrop43(null); // 撮り直した時は前の写真をやめる
+  await addPhotoFiles(files, input.id === 'camera-input');
+  // 同じ写真を連続で選べるようにリセット（待つ間に撮り直した時は、新しい方を消さない）
+  if (!input.files || input.files[0] === files[0]) input.value = '';
 }
-async function addPhotoFiles(files) {
+async function addPhotoFiles(files, choose) {
   if (!files.length) return;
   const floor = getFloor(state.currentFloorId);
   const pin = floor && floor.pins.find(p => p.id === state.pendingPhotoForPin);
   if (!pin) return;
-  let added = 0;
+  let added = 0, quit = false;
   for (const file of files) {
     try {
-      const compressed = await fileToPhoto43(file);
+      const compressed = await fileToPhoto43(file, choose);
+      if (compressed === null) { quit = true; continue; }
       const np = { src: compressed, comment: '' };
       pin.photos.push(np);
       if (floorForm(floor)) startPhotoForm(floor, pin, np, file); // 帳票の欄（同じピンの前の写真から引き継ぐ・黒板はOFF）
@@ -2816,63 +2728,46 @@ async function addPhotoFiles(files) {
   if (added) {
     save();
     if (_editingPin && _editingPin.id === pin.id) renderPinPhotos(pin);
-  } else {
+  } else if (!quit) {
     alert('写真の読み込みに失敗しました。もう一度お試しください。');
   }
 }
 
-// ===== 横長カメラ =====
-let _cam43 = null, _cam43Seq = 0; // 映像の流れ／開いた回数（開く途中で閉じた時の始末用）
-async function openCam43() {
-  const seq = ++_cam43Seq, msg = document.getElementById('cam43-msg'), v = document.getElementById('cam43-video');
-  document.getElementById('cam43').classList.add('open');
-  document.getElementById('cam43-shot').disabled = true;
-  document.getElementById('cam43-torch').style.display = 'none';
-  msg.textContent = 'カメラを準備しています…';
-  try {
-    const st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 4032 }, height: { ideal: 3024 } } });
-    if (seq !== _cam43Seq) { st.getTracks().forEach(t => t.stop()); return; }
-    _cam43 = st;
-    v.srcObject = st;
-    await v.play();
-    if (seq !== _cam43Seq) return;
-    const t = st.getVideoTracks()[0], cap = t.getCapabilities ? t.getCapabilities() : {};
-    if (cap.torch) document.getElementById('cam43-torch').style.display = '';
-    document.getElementById('cam43-shot').disabled = false;
-    msg.textContent = '縦に持ったままで横向きの写真になります（枠の中が写ります）';
-  } catch (err) {
-    if (seq !== _cam43Seq) return;
-    msg.textContent = 'カメラを使えませんでした。カメラの許可を確かめるか、右下の「標準カメラ」で撮ってください（縦で撮ると上下が切れます）。';
-  }
+// ===== 縦で撮った写真の範囲選び =====
+let _crop43 = null; // { pos: 0(上)〜1(下), done }
+function openCrop43(url) {
+  return new Promise(done => {
+    _crop43 = { pos: 0.5, done };
+    document.getElementById('crop43-img').src = url;
+    drawCrop43();
+    document.getElementById('crop43').classList.add('open');
+  });
 }
-function closeCam43() {
-  _cam43Seq++;
-  if (_cam43) _cam43.getTracks().forEach(t => t.stop());
-  _cam43 = null;
-  document.getElementById('cam43-video').srcObject = null;
-  document.getElementById('cam43').classList.remove('open');
+function closeCrop43(pos) {
+  const c = _crop43;
+  if (!c) return;
+  _crop43 = null;
+  document.getElementById('crop43').classList.remove('open');
+  document.getElementById('crop43-img').removeAttribute('src');
+  c.done(pos);
 }
-function cam43ToNative() { closeCam43(); document.getElementById('camera-input').click(); }
-function toggleCam43Torch() {
-  const t = _cam43 && _cam43.getVideoTracks()[0];
-  if (!t) return;
-  const on = !(t.getSettings && t.getSettings().torch);
-  t.applyConstraints({ advanced: [{ torch: on }] }).catch(() => {});
+function drawCrop43() {
+  const im = document.getElementById('crop43-img'), fr = document.getElementById('crop43-frame');
+  const put = () => { if (_crop43 && im.naturalHeight) fr.style.top = (1 - im.naturalWidth * 3 / 4 / im.naturalHeight) * _crop43.pos * 100 + '%'; };
+  im.onload = put; put();
 }
-async function shootCam43() {
-  const v = document.getElementById('cam43-video'), w = v.videoWidth, h = v.videoHeight, btn = document.getElementById('cam43-shot');
-  if (!w || !h || btn.disabled) return;
-  btn.disabled = true;
-  const cw = Math.min(w, Math.round(h * 4 / 3)), ch = Math.min(h, Math.round(cw * 3 / 4)); // 枠に見えている範囲（中央の4:3）
-  const c = document.createElement('canvas');
-  c.width = cw; c.height = ch;
-  c.getContext('2d').drawImage(v, Math.round((w - cw) / 2), Math.round((h - ch) / 2), cw, ch, 0, 0, cw, ch);
-  const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.95));
-  closeCam43();
-  await addPhotoFiles(blob ? [new File([blob], 'photo.jpg', { type: 'image/jpeg' })] : []);
-  if (!blob) alert('撮影に失敗しました。もう一度お試しください。');
-}
-document.addEventListener('visibilitychange', () => { if (document.hidden && document.getElementById('cam43').classList.contains('open')) closeCam43(); });
+(() => {
+  const mid = document.querySelector('#crop43 .k-mid'); let id = null, y0 = 0, p0 = 0;
+  mid.addEventListener('pointerdown', e => { if (!_crop43 || id !== null) return; id = e.pointerId; y0 = e.clientY; p0 = _crop43.pos; mid.setPointerCapture(id); e.preventDefault(); });
+  mid.addEventListener('pointermove', e => {
+    if (e.pointerId !== id || !_crop43) return;
+    const run = document.querySelector('#crop43 .k-wrap').clientHeight - document.getElementById('crop43-frame').offsetHeight;
+    if (run > 0) { _crop43.pos = Math.max(0, Math.min(1, p0 + (e.clientY - y0) / run)); drawCrop43(); }
+  });
+  mid.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); // はじいた直後に押したボタンが、勢い止めとして捨てられるのを防ぐ
+  const end = e => { if (e.pointerId === id) id = null; };
+  mid.addEventListener('pointerup', end); mid.addEventListener('pointercancel', end);
+})();
 
 function savePinDetail() {
   if (!_editingPin) return;
