@@ -374,6 +374,12 @@
   .board-toolbar .bt-toggle.on { background: rgba(46,204,113,0.18); color: var(--ok); border-color: transparent; }
   .board-toolbar .bt-handle { margin-left: auto; cursor: grab; touch-action: none; font-size: 16px; }
   .board-toolbar .bt-handle:active { cursor: grabbing; }
+  /* 縦画面：道具の列は写真のすぐ下（帳票の欄より上）。横画面は写真と欄が横並びなので、その下のまま */
+  @media (orientation: portrait) {
+    .board-row .board-main { display: contents; }
+    .board-row .board-toolbar { order: 1; margin-top: 0; }
+    .board-row .form-panel { order: 2; margin-top: 0; }
+  }
   /* 挿入した豆図は大きく表示（全体が見えるよう contain・白背景） */
   .photo-row.plan-row { flex-direction: column; }
   .photo-row-thumb.plan-thumb { width: 100%; height: 220px; }
@@ -553,6 +559,19 @@
   }
   #pin-undo.show { display: flex; }
   #pin-undo button { height: 34px; padding: 0 14px; border-radius: 17px; border: none; background: var(--accent); color: #fff; font-size: 13px; }
+  /* どこまで送っていてもすぐ撮れる丸ボタン。位置は --fx・--fy（0〜1）で、長押しで動かせる */
+  #cam-float {
+    position: absolute; z-index: 2; width: 58px; height: 58px; padding: 0; border-radius: 50%; border: 2px solid rgba(255,255,255,0.85);
+    left: calc(10px + var(--fx, 1) * (100% - 78px)); top: calc(10px + var(--safe-top) + var(--fy, 0.66) * (100% - 78px - var(--safe-top) - var(--safe-bottom)));
+    background: var(--accent); color: #fff; font-size: 26px; line-height: 1; box-shadow: 0 3px 12px rgba(0,0,0,0.5); cursor: pointer;
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  }
+  #cam-float.moving { transform: scale(1.2); opacity: 0.85; }
+  #pin-modal .modal { overscroll-behavior: contain; }
+  #leave-modal .modal { text-align: center; }
+  #leave-modal .lv-sub { font-size: 13px; color: var(--text2); margin: -6px 0 14px; line-height: 1.6; white-space: pre-line; }
+  #leave-modal button { width: 100%; margin-top: 8px; }
+  #leave-modal .lv-plain { height: 46px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.2); background: none; color: var(--text); font-size: 15px; }
   .status-row.bottom { margin: 10px 0 18px; }
   .status-row.bottom .status-chip { padding: 12px 4px; }
 
@@ -609,7 +628,7 @@
     <div id="tabs-scroll">
       <div id="folder-tabs"></div>
       <div id="floor-tabs"></div>
-      <span id="build-tag">build 1229f</span>
+      <span id="build-tag">build 1230a</span>
     </div>
     <div id="summary-bar">
       <div class="summary-item" title="ピンの数"><div class="summary-dot" style="background:var(--accent)"></div><span id="sum-total">0</span></div>
@@ -758,6 +777,18 @@
       <div class="status-chip check" data-st="check" onclick="setPinStatus('check')">⚠️ 確認</div>
     </div>
     <button class="btn-danger" onclick="deletePin()">このピンを削除</button>
+  </div>
+  <button type="button" id="cam-float" aria-label="撮影（長押しで移動）" title="撮影（長押しで移動）">📷</button>
+</div>
+
+<!-- 変更したまま戻ろうとした時の確認 -->
+<div class="modal-overlay" id="leave-modal">
+  <div class="modal">
+    <div class="modal-title">変更を保存しますか？</div>
+    <div class="lv-sub" id="leave-sub"></div>
+    <button type="button" class="btn-primary" onclick="closeModal('leave-modal'); savePinDetail()">保存して戻る</button>
+    <button type="button" class="lv-plain" onclick="discardPinDetail()">保存せずに戻る</button>
+    <button type="button" class="lv-plain" onclick="closeModal('leave-modal')">戻らずに続ける</button>
   </div>
 </div>
 
@@ -1237,7 +1268,7 @@ function loadFloorImage(floor) {
     const iw = img.naturalWidth, ih = img.naturalHeight;
     // 診断用：保存されている図面の実ピクセルサイズをヘッダーに表示
     const tag = document.getElementById('build-tag');
-    if (tag) tag.textContent = 'build 1229f · ' + iw + '×' + ih + 'px';
+    if (tag) tag.textContent = 'build 1230a · ' + iw + '×' + ih + 'px';
     const scale = Math.min(vw / iw, vh / ih, 1);
     fitScale = scale; // この倍率＝図面全体表示。ピンサイズの基準
     // 初期表示倍率より小さく縮小できるようにする（最小は初期倍率の0.6倍まで）
@@ -1557,8 +1588,84 @@ function openPinDetail(pinId) {
 
   updateStatusChips(_editingPin.status);
   renderPinPhotos(_editingPin);
+  document.querySelector('#pin-modal .modal').scrollTop = 0;
+  _pinSnap = pinSnap(_editingPin); // 開いた時の内容。戻る時に変更の有無を見る
   openModal('pin-modal');
 }
+
+// ----- 変更が無ければそのまま戻る／あれば保存するか聞く -----
+let _pinSnap = null;
+// 入れ物だけ複製する。写真の本体（文字列）は複製しないので軽い
+function pinSnap(v) {
+  if (Array.isArray(v)) return v.map(pinSnap);
+  if (v && typeof v === 'object') { const o = {}; Object.keys(v).forEach(k => { o[k] = pinSnap(v[k]); }); return o; }
+  return v;
+}
+// 見ただけで作られる物（焼き込み済みの画像、まだ無かった黒板・帳票の欄の初期値）は変更に数えない
+function pinSame(a, b) {
+  const nil = v => v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
+  if (a === b || (nil(a) && nil(b))) return true;
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false;
+  if (Array.isArray(a)) return a.length === b.length && a.every((v, i) => pinSame(v, b[i]));
+  return [...new Set(Object.keys(a).concat(Object.keys(b)))].every(k => k === 'rendered' || k === 'renderedFull' || (a[k] === undefined && ['board', 'form', 'rows'].includes(k)) || pinSame(a[k], b[k]));
+}
+// 変更なし＝閉じて true。変更あり＝確認を出して false
+function leavePinDetail() {
+  const el = document.activeElement;
+  if (el && el.closest && el.closest('#pin-modal')) el.blur(); // 打っている途中の欄を確定
+  if (!_editingPin || !_pinSnap || pinSame(_pinSnap, { ..._editingPin, memo: document.getElementById('pin-memo').value })) { closeModal('pin-modal'); if (state.mode !== 'list') setMode('move'); return true; }
+  const had = new Set(_pinSnap.photos.map(p => p.src)), had2 = new Set(_pinSnap.photos.map(p => p.org && p.org.id).filter(Boolean));
+  const n = _editingPin.photos.filter(p => !had.has(p.src) && !(p.org && had2.has(p.org.id))).length;
+  document.getElementById('leave-sub').textContent = '「保存せずに戻る」と、このピンを開いた時の内容に戻ります。' + (n ? `\n今回入れた写真 ${n}枚も消えます。` : '');
+  openModal('leave-modal');
+  return false;
+}
+function discardPinDetail() {
+  closeModal('leave-modal');
+  if (_editingPin && _pinSnap) {
+    Object.keys(_editingPin).forEach(k => { if (!(k in _pinSnap)) delete _editingPin[k]; });
+    Object.assign(_editingPin, _pinSnap);
+    save(); renderPins(); updateSummary();
+  }
+  closeModal('pin-modal');
+  if (state.mode === 'list') renderListView(); else setMode('move');
+}
+// 一番上まで送った所から、さらに下へ引くと戻る
+(function setupPinFlick() {
+  const m = document.querySelector('#pin-modal .modal'); let g = null;
+  const reset = () => { m.style.transition = ''; m.style.transform = ''; };
+  // 動かす物・中で送る物・打っている欄の上から始めた時は対象外
+  const skip = t => {
+    if (t.closest('.photo-chalkboard, .comment-drag-handle')) return true;
+    if (t === document.activeElement && t.matches('input, textarea, select, [contenteditable="true"]')) return true;
+    for (let e = t; e && e !== m; e = e.parentElement) if (e.scrollTop > 0) return true;
+    return false;
+  };
+  m.addEventListener('touchstart', e => {
+    if (g) { reset(); g = null; }
+    if (e.touches.length !== 1 || m.scrollTop > 0 || skip(e.target)) return;
+    g = { x: e.touches[0].clientX, y: e.touches[0].clientY, d: 0, on: false, log: [[e.timeStamp, 0]] };
+  }, { passive: true });
+  m.addEventListener('touchmove', e => {
+    if (!g) return;
+    if (e.touches.length !== 1) { reset(); g = null; return; }
+    const dx = e.touches[0].clientX - g.x, dy = e.touches[0].clientY - g.y;
+    if (!g.on) { if (dy <= 0 || Math.abs(dx) > dy || m.scrollTop > 0) { g = null; return; } g.on = true; m.style.transition = 'none'; }
+    if (e.cancelable) e.preventDefault();
+    g.d = Math.max(0, dy); g.log.push([e.timeStamp, dy]); m.style.transform = `translateY(${g.d}px)`;
+  }, { passive: false });
+  m.addEventListener('touchend', e => {
+    if (!g) return;
+    const { d, on, log } = g; g = null;
+    if (!on) return;
+    reset(); // 閉じる時はそのまま下へ、続ける時は元の高さへ戻る
+    // 大きく引いたか、離す直前の動き2回のどちらかが速ければ戻る。引いた後に指を止めてから離した時は速さを見ない
+    const k = log.length - 1, sp = i => i > 0 ? (log[i][1] - log[i - 1][1]) / Math.max(4, log[i][0] - log[i - 1][0]) : 0;
+    const v = e.timeStamp - log[k][0] < 100 ? Math.max(sp(k), sp(k - 1)) : 0;
+    if (d > 120 || (d > 40 && v > 0.4)) leavePinDetail();
+  });
+  m.addEventListener('touchcancel', () => { if (g) { reset(); g = null; } });
+})();
 
 function updateStatusChips(status) {
   // 上と、保存ボタンの下の両方
@@ -1690,7 +1797,8 @@ function formConfRow() {
   return box;
 }
 const FORM_SLURRY = 'スラリー吹付 1回';
-// 同じピンのほかの写真へも写す欄（写す先が空か、直す前の値と同じ時だけ）。検査項目は空の写真だけ
+// 同じピンのほかの写真へも写す欄（写す先が空か、直す前の値と同じ時だけ）。
+// 検査項目・実測値・指摘事項は写真ごとに違うことがあるので、空（指摘事項は初めの値）の写真へだけ写す。備考は写さない
 const FORM_SHARED = ['insp', 'part', 'slurry', 'look', 'plan', 'co'];
 
 function floorForm(floor) { return (floor && floor.form && FORM_TYPES[floor.form.type]) ? floor.form : null; }
@@ -1723,7 +1831,7 @@ function startPhotoForm(floor, pin, np, file) {
   np.boardOn = false;
   const f = photoForm(floor, np);
   const prev = pin.photos.filter(p => p !== np && p.kind !== 'plan').pop();
-  if (prev) { const o = photoForm(floor, prev); FORM_SHARED.concat('item').forEach(k => { f[k] = o[k]; }); }
+  if (prev) { const o = photoForm(floor, prev); FORM_SHARED.concat('item', 'actual', 'finding').forEach(k => { f[k] = o[k]; }); }
   f.date = _todayYmd(file && file.lastModified); // 撮影なら今日、取込ならファイルの日付
 }
 // 部位の欄の文
@@ -1834,6 +1942,13 @@ function buildFormPanel(photo, pin) {
     if (m) m.scrollTop = y;
   };
   const typed = key => v => { f[key] = v; showOut(); };
+  // 打ち終わったら同じピンの空の写真へも写す。描き直すと次に触った欄が閉じるので、値だけ入れ替える
+  const shareTyped = (inp, key) => inp.addEventListener('change', () => {
+    const blank = key === 'finding' ? ff.finding || '' : '';
+    pin.photos.forEach(p => { if (p === photo || p.kind === 'plan') return; const o = photoForm(floor, p); if (!o[key] || o[key] === blank) o[key] = f[key]; });
+    save();
+    document.querySelectorAll('#pin-photos .form-panel').forEach(b => b._sync());
+  });
   const S = (key, title, list, blank) => formSelect(f[key], [['', _uniq(list.concat(_usedFormValues(ff.type, key)))]], blank || '選ぶ', v => pick(key, v), title);
   const date = _ffInput('date', _toISODate(f.date), '検査日', v => { f.date = _fromISODate(v); });
   box.appendChild(_ffRow('検査項目', S('item', '検査項目', def.items)));
@@ -1841,7 +1956,7 @@ function buildFormPanel(photo, pin) {
     ...(def.looks ? [S('look', '見え方', def.looks, '見掛り/見隠れ')] : []),
     formSelect(f.slurry, [['', [FORM_SLURRY]]], 'スラリーなし', v => pick('slurry', v), 'スラリー')));
   box.appendChild(_ffRow('計画値', formSelect(f.plan, planGroups(ff.type, f.part, _floorNo(ff.place)), '選ぶ', v => pick('plan', v), '計画値')));
-  const act = _ffInput('text', f.actual, '実測値', typed('actual')); act.inputMode = 'decimal';
+  const act = _ffInput('text', f.actual, '実測値', typed('actual')); act.inputMode = 'decimal'; shareTyped(act, 'actual');
   const unit = document.createElement('span'); unit.className = 'ff-unit'; unit.textContent = 'mm';
   box.appendChild(_ffRow('実測値', act, unit));
   const note = _ffInput('textarea', f.note, '備考', typed('note')); note.placeholder = 'コメントを入力';
@@ -1853,7 +1968,9 @@ function buildFormPanel(photo, pin) {
     note.value = f.note; tpl.value = ''; showOut(); save();
   });
   box.appendChild(_ffRow('備考', note, tpl));
-  box.appendChild(_ffRow('指摘事項', _ffInput('text', f.finding, '指摘事項', typed('finding'))));
+  const fin = _ffInput('text', f.finding, '指摘事項', typed('finding')); shareTyped(fin, 'finding');
+  box._sync = () => { act.value = f.actual || ''; fin.value = f.finding || ''; showOut(); };
+  box.appendChild(_ffRow('指摘事項', fin));
   box.appendChild(_ffRow('検査日', date));
   box.appendChild(_ffRow('検査者', S('insp', '検査者', FORM_INSP)));
   box.appendChild(_ffRow('協力会社', S('co', '協力会社', FORM_CO)));
@@ -2514,11 +2631,7 @@ function renderPinPhotos(pin) {
   addBtn.className = 'add-photo-btn';
   addBtn.style.flex = '1';
   addBtn.innerHTML = '<span>📷</span><span>撮影</span>';
-  addBtn.onclick = () => {
-    state.pendingPhotoForPin = _editingPin.id;
-    // 縦でも横でも標準のカメラで撮る。縦で撮った時は上端の横長で入り、後から「範囲を直す」で動かせる（recropPhoto）
-    document.getElementById('camera-input').click();
-  };
+  addBtn.onclick = shootForPin;
 
   // ファイル（ギャラリー/Files/OneDrive）から写真をインポートするボタン
   const importBtn = document.createElement('div');
@@ -2666,6 +2779,43 @@ function startCommentDrag(e, pin, sourceIndex) {
   document.addEventListener('pointerup', onUp);
   document.addEventListener('pointercancel', onUp);
 }
+
+// 縦でも横でも標準のカメラで撮る。縦で撮った時は上端の横長で入り、後から「範囲を直す」で動かせる（recropPhoto）
+function shootForPin() {
+  if (!_editingPin) return;
+  state.pendingPhotoForPin = _editingPin.id;
+  document.getElementById('camera-input').click();
+}
+// カメラの丸ボタン：押すと撮影、0.45秒の長押しで動かせる。置いた場所は端末に覚える
+(function setupCamFloat() {
+  const b = document.getElementById('cam-float'), KEY = 'camFloatPos', c01 = v => Math.max(0, Math.min(1, v));
+  const put = (x, y) => { b.style.setProperty('--fx', x); b.style.setProperty('--fy', y); };
+  try { const v = JSON.parse(localStorage.getItem(KEY)); if (v && v.every(n => n >= 0 && n <= 1)) put(v[0], v[1]); } catch (_) {}
+  let g = null, held = false;
+  const end = () => {
+    if (!g) return;
+    clearTimeout(g.timer); b.classList.remove('moving');
+    if (g.pos) try { localStorage.setItem(KEY, JSON.stringify(g.pos)); } catch (_) {}
+    g = null;
+  };
+  b.addEventListener('pointerdown', e => {
+    if (g || e.button) return;
+    const r = b.getBoundingClientRect(); held = false;
+    g = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, on: false, pos: null };
+    b.setPointerCapture(e.pointerId);
+    g.timer = setTimeout(() => { if (!g) return; g.on = held = true; b.classList.add('moving'); if (navigator.vibrate) navigator.vibrate(20); }, 450);
+  });
+  b.addEventListener('pointermove', e => {
+    if (!g || e.pointerId !== g.id) return;
+    if (!g.on) { if (Math.hypot(e.clientX - g.x, e.clientY - g.y) > 10) clearTimeout(g.timer); return; }
+    const o = b.parentElement, cs = getComputedStyle(b), st = parseFloat(cs.getPropertyValue('--safe-top')) || 0, sb = parseFloat(cs.getPropertyValue('--safe-bottom')) || 0;
+    g.pos = [c01((e.clientX - g.dx - 10) / (o.clientWidth - 78)), c01((e.clientY - g.dy - 10 - st) / (o.clientHeight - 78 - st - sb))];
+    put(g.pos[0], g.pos[1]);
+  });
+  b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  b.addEventListener('click', () => { if (held) { held = false; return; } shootForPin(); });
+})();
 
 function deletePhoto(index) {
   if (!_editingPin) return;
@@ -3730,7 +3880,7 @@ function closeModal(id) {
 // Click overlay to close
 document.querySelectorAll('.modal-overlay').forEach(overlay => {
   overlay.addEventListener('click', e => {
-    if (e.target === overlay) closeModal(overlay.id);
+    if (e.target === overlay) { if (overlay.id === 'pin-modal') leavePinDetail(); else closeModal(overlay.id); }
   });
 });
 
