@@ -556,7 +556,7 @@
   .status-row.bottom { margin: 10px 0 18px; }
   .status-row.bottom .status-chip { padding: 12px 4px; }
 
-  /* 縦で撮った写真から、使う 4:3 の横長の範囲を選ぶ画面 */
+  /* 縦で撮った写真の、使う 4:3 の横長の範囲を後から直す画面 */
   #crop43 {
     position: fixed; inset: 0; z-index: 500; display: none; flex-direction: column; background: #000; color: #fff;
     padding: calc(8px + var(--safe-top)) 0 calc(12px + var(--safe-bottom)); touch-action: none; user-select: none; -webkit-user-select: none;
@@ -609,7 +609,7 @@
     <div id="tabs-scroll">
       <div id="folder-tabs"></div>
       <div id="floor-tabs"></div>
-      <span id="build-tag">build 1229e</span>
+      <span id="build-tag">build 1229f</span>
     </div>
     <div id="summary-bar">
       <div class="summary-item" title="ピンの数"><div class="summary-dot" style="background:var(--accent)"></div><span id="sum-total">0</span></div>
@@ -780,13 +780,12 @@
   <div id="pe-view"><img id="pe-img" alt="" draggable="false"></div>
 </div>
 
-<!-- 縦で撮った写真の横長の範囲選び -->
+<!-- 縦で撮った写真の横長の範囲を後から直す -->
 <div id="crop43">
   <div class="k-msg">上下に動かして、使う範囲を枠に入れてください</div>
   <div class="k-mid"><div class="k-wrap"><img id="crop43-img" alt="" draggable="false"><div class="k-frame" id="crop43-frame"></div></div></div>
   <div class="k-bottom">
     <button type="button" onclick="closeCrop43(null)">やめる</button>
-    <button type="button" onclick="document.getElementById('camera-input').click()">撮り直す</button>
     <button type="button" id="crop43-ok" onclick="closeCrop43(_crop43.pos)">この範囲で使う</button>
   </div>
 </div>
@@ -861,6 +860,17 @@ async function idbSet(key, value) {
   });
 }
 
+// 縦長の写真の「切り取る前の全体」。毎回の保存が重くならないよう、本体とは別のレコード org:<時刻>-<乱数> に置く。
+// 写真側は photo.org = { id, pos }。使われなくなった物は、本体を正しく読めた起動時にだけ片付ける（1日以内の物は別の画面で撮影中かもしれないので残す）。
+async function sweepOrgs() {
+  try {
+    const db = _idb || (_idb = await openIDB()), used = new Set();
+    state.floors.forEach(f => (f.pins || []).forEach(p => (p.photos || []).forEach(ph => { if (ph.org) used.add(ph.org.id); })));
+    const st = db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE), req = st.getAllKeys();
+    req.onsuccess = () => req.result.forEach(k => { if (/^org:\d+-/.test(k) && !used.has(k) && Date.now() - parseInt(k.slice(4), 10) > 864e5) st.delete(k); });
+  } catch (e) { /* 片付けは次の起動で */ }
+}
+
 // 実際にIndexedDBへ書き込む（失敗時は例外）
 async function _persist() {
   await idbSet(IDB_KEY, { folders: state.folders, floors: state.floors });
@@ -900,6 +910,7 @@ async function load() {
       state.folders = data.folders || [];
       state.floors = data.floors || [];
       _normalizeFloors();
+      sweepOrgs();
       return;
     }
   } catch (e) { /* IndexedDB不可なら次へ */ }
@@ -1226,7 +1237,7 @@ function loadFloorImage(floor) {
     const iw = img.naturalWidth, ih = img.naturalHeight;
     // 診断用：保存されている図面の実ピクセルサイズをヘッダーに表示
     const tag = document.getElementById('build-tag');
-    if (tag) tag.textContent = 'build 1229e · ' + iw + '×' + ih + 'px';
+    if (tag) tag.textContent = 'build 1229f · ' + iw + '×' + ih + 'px';
     const scale = Math.min(vw / iw, vh / ih, 1);
     fitScale = scale; // この倍率＝図面全体表示。ピンサイズの基準
     // 初期表示倍率より小さく縮小できるようにする（最小は初期倍率の0.6倍まで）
@@ -2481,6 +2492,12 @@ function renderPinPhotos(pin) {
         e.preventDefault();
         startCommentDrag(e, pin, i);
       });
+      if (photo.org) {
+        const rc = document.createElement('button');
+        rc.className = 'bt-btn bt-recrop'; rc.textContent = '↕ 範囲を直す'; rc.title = '縦で撮った写真の、使う範囲を上下に動かす';
+        rc.onclick = () => recropPhoto(pin, photo);
+        tb.appendChild(rc);
+      }
       if (!formDef || boardOn) tb.appendChild(handle);
 
       row.appendChild(tb);
@@ -2499,7 +2516,7 @@ function renderPinPhotos(pin) {
   addBtn.innerHTML = '<span>📷</span><span>撮影</span>';
   addBtn.onclick = () => {
     state.pendingPhotoForPin = _editingPin.id;
-    // 縦でも横でも標準のカメラで撮る。縦で撮った時は、撮った後に横長の範囲を選ぶ（openCrop43）
+    // 縦でも横でも標準のカメラで撮る。縦で撮った時は上端の横長で入り、後から「範囲を直す」で動かせる（recropPhoto）
     document.getElementById('camera-input').click();
   };
 
@@ -2672,53 +2689,85 @@ function movePhoto(pin, index, dir) {
   renderPinPhotos(pin);
 }
 
-// 写真を 4:3 の横長にした dataURL を返す。元の画像から使う範囲だけを直接切り出し、長辺2200・JPEG 1回で仕上げる。
+function loadImg(url) {
+  return new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url; });
+}
+// 4:3 の横長を切り出した dataURL（長辺2200まで）。pos は縦長の写真で使う高さ 0(上)〜1(下)
+function cut43(img, pos) {
+  const iw = img.naturalWidth, ih = img.naturalHeight, ratio = 4 / 3;
+  let cw, ch;
+  if (iw / ih >= ratio) { ch = ih; cw = Math.round(ih * ratio); } // 横長 → 左右をクロップ
+  else { cw = iw; ch = Math.round(iw / ratio); }                  // 縦長 → 上下をクロップ
+  const w = Math.min(cw, 2200), h = Math.round(w / ratio);
+  return drawJpeg(img, Math.round((iw - cw) / 2), Math.round((ih - ch) * pos), cw, ch, w, h).toDataURL('image/jpeg', 0.9);
+}
+function drawJpeg(img, x, y, cw, ch, w, h) {
+  const canvas = document.createElement('canvas');
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, x, y, cw, ch, 0, 0, w, h);
+  return canvas;
+}
+// 写真を { src: 4:3 の横長, org } にする。元の画像から使う範囲だけを直接切り出すので JPEG は1回。
+// 縦長の写真は上端から使い、後で範囲を直せるように全体（幅2200まで）も残す。
 // 向き（EXIF）は <img> がブラウザ側で直してくれるので、ここでは補正しない（補正すると二重に回る）。
-// choose=true で縦長の写真なら範囲を選ぶ画面を出す。false は中央。やめた時は null。
-async function fileToPhoto43(file, choose) {
+async function fileToPhoto43(file) {
   const url = URL.createObjectURL(file);
   try {
-    const img = await new Promise((res, rej) => {
-      const im = new Image();
-      im.onload = () => res(im);
-      im.onerror = rej;
-      im.src = url;
-    });
-    const iw = img.naturalWidth, ih = img.naturalHeight, ratio = 4 / 3;
-    let cw, ch;
-    if (iw / ih >= ratio) { ch = ih; cw = Math.round(ih * ratio); } // 横長 → 左右をクロップ
-    else { cw = iw; ch = Math.round(iw / ratio); }                  // 縦長 → 上下をクロップ
-    let pos = 0.5;
-    if (choose && ih > iw) { pos = await openCrop43(url); if (pos === null) return null; }
-    const w = Math.min(cw, 2200), h = Math.round(w / ratio);
-    const canvas = document.createElement('canvas');
-    canvas.width = w; canvas.height = h;
-    const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(img, Math.round((iw - cw) / 2), Math.round((ih - ch) * pos), cw, ch, 0, 0, w, h);
-    return canvas.toDataURL('image/jpeg', 0.9);
+    const img = await loadImg(url), iw = img.naturalWidth, ih = img.naturalHeight, src = cut43(img, 0);
+    let org = null;
+    const w = Math.min(iw, 2200), h = Math.round(ih * w / iw);
+    if (ih > iw && w * h < 16e6) { // iPhone のキャンバスの上限（約1670万画素）を超える細長い画像は残さない
+      try {
+        const blob = await new Promise(res => drawJpeg(img, 0, 0, iw, ih, w, h).toBlob(res, 'image/jpeg', 0.92));
+        const id = 'org:' + Date.now() + '-' + Math.random().toString(36).slice(2, 8);
+        if (blob) { await idbSet(id, blob); org = { id, pos: 0 }; }
+      } catch (e) { /* 全体を残せなくても写真は入れる */ }
+    }
+    return { src, org };
   } finally { URL.revokeObjectURL(url); }
+}
+// 縦で撮った写真の、使う範囲を選び直す。注釈は写っている物に付いたまま動く
+async function recropPhoto(pin, photo) {
+  let blob = null;
+  try { blob = await idbGet(photo.org.id); } catch (e) { /* 下で案内 */ }
+  if (!blob) { alert('元の写真がこの端末に無いため、範囲を直せません（別の端末で撮った写真など）。'); return; }
+  const url = URL.createObjectURL(blob);
+  try {
+    const img = await loadImg(url), old = photo.org.pos, pos = await openCrop43(url, old);
+    if (pos === null || pos === old || !pin.photos.includes(photo)) return;
+    const dy = Math.round((img.naturalHeight - img.naturalWidth * 3 / 4) * (old - pos));
+    photo.src = cut43(img, pos);
+    photo.org = { ...photo.org, pos };
+    if (photo.ann && photo.ann.length) {
+      photo.ann = photo.ann.map(a => a.t ? annMap(a, p => [p[0], p[1] + dy]) : a);
+      photo.rendered = await compositePhoto(photo);
+    }
+    invalidateFull(photo);
+    await save();
+    if (_editingPin && _editingPin.id === pin.id) renderPinPhotos(pin);
+  } catch (e) { alert('範囲を直せませんでした。もう一度お試しください。'); }
+  finally { URL.revokeObjectURL(url); }
 }
 
 // 撮影（1枚）／インポート（複数可）兼用。選んだ画像を順に4:3で取り込む。
 async function handleCameraCapture(input) {
   const files = Array.from(input.files || []);
-  if (files.length) closeCrop43(null); // 撮り直した時は前の写真をやめる
-  await addPhotoFiles(files, input.id === 'camera-input');
-  // 同じ写真を連続で選べるようにリセット（待つ間に撮り直した時は、新しい方を消さない）
-  if (!input.files || input.files[0] === files[0]) input.value = '';
+  await addPhotoFiles(files);
+  input.value = ''; // 同じ写真を連続で選べるようにリセット
 }
-async function addPhotoFiles(files, choose) {
+async function addPhotoFiles(files) {
   if (!files.length) return;
   const floor = getFloor(state.currentFloorId);
   const pin = floor && floor.pins.find(p => p.id === state.pendingPhotoForPin);
   if (!pin) return;
-  let added = 0, quit = false;
+  let added = 0;
   for (const file of files) {
     try {
-      const compressed = await fileToPhoto43(file, choose);
-      if (compressed === null) { quit = true; continue; }
-      const np = { src: compressed, comment: '' };
+      const { src, org } = await fileToPhoto43(file);
+      const np = { src, comment: '' };
+      if (org) np.org = org;
       pin.photos.push(np);
       if (floorForm(floor)) startPhotoForm(floor, pin, np, file); // 帳票の欄（同じピンの前の写真から引き継ぐ・黒板はOFF）
       inheritSharedFields(pin, np); // 同じピンの既存写真から共有項目（工事名・工区等）を引き継ぐ
@@ -2728,16 +2777,17 @@ async function addPhotoFiles(files, choose) {
   if (added) {
     save();
     if (_editingPin && _editingPin.id === pin.id) renderPinPhotos(pin);
-  } else if (!quit) {
+  } else {
     alert('写真の読み込みに失敗しました。もう一度お試しください。');
   }
 }
 
-// ===== 縦で撮った写真の範囲選び =====
+// ===== 縦で撮った写真の範囲を直す画面 =====
 let _crop43 = null; // { pos: 0(上)〜1(下), done }
-function openCrop43(url) {
+function openCrop43(url, pos) {
+  closeCrop43(null);
   return new Promise(done => {
-    _crop43 = { pos: 0.5, done };
+    _crop43 = { pos, done };
     document.getElementById('crop43-img').src = url;
     drawCrop43();
     document.getElementById('crop43').classList.add('open');
